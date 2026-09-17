@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}주문{% endblock %}
+{% block nav_orders %}active{% endblock %}
+{% block content %}
+<h2>주문</h2>
+<table>
+<thead><tr><th>client_order_id</th><th>거래소</th><th>종목</th><th>방향</th><th class="num">가격</th><th class="num">수량</th><th class="num">체결</th><th>상태</th><th>시각(UTC)</th></tr></thead>
+<tbody>
+{% for o in orders %}
+<tr>
+  <td class="mono">{{ o.client_order_id[:12] }}…</td>
+  <td>{{ o.exchange }}</td>
+  <td class="mono">{{ o.inst_id }}</td>
+  <td>{{ o.side }}</td>
+  <td class="num mono">{{ o.px if o.px is not none else "—" }}</td>
+  <td class="num mono">{{ o.sz }}</td>
+  <td class="num mono">{{ o.filled_sz }}</td>
+  <td class="st-{{ o.status }}">{{ o.status }}</td>
+  <td class="mono">{{ o.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+</tr>
+{% else %}
+<tr><td colspan="9" class="empty">주문 없음</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}신호{% endblock %}
+{% block nav_signals %}active{% endblock %}
+{% block content %}
+<h2>신호</h2>
+<div hx-get="/dashboard/signals" hx-trigger="every 5s" hx-select="table" hx-swap="outerHTML">
+{% include "_signals_table.html" %}
+</div>
+{% endblock %}

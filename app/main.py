@@ -3,7 +3,7 @@ import uuid
 from fastapi import FastAPI, Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.api.routes import signals
+from app.api.routes import dashboard, signals
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
@@ -17,6 +17,8 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 app = FastAPI(title="btc-order")
 app.add_middleware(RequestIDMiddleware)
 app.include_router(signals.router)
+app.include_router(dashboard.router)
+app.include_router(dashboard.html)
 
 
 @app.get("/healthz")

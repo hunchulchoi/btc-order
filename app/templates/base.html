@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}btc-order{% endblock %} · Terminal Ops</title>
+<script src="https://unpkg.com/htmx.org@2.0.4"></script>
+<style>
+:root {
+  --bg: #0F1419; --surface: #1A222C; --border: #2A3544;
+  --text: #E8EEF5; --muted: #8B9BB0;
+  --accent: #3DDC97; --danger: #FF5C5C; --warning: #F5C542; --info: #5BA8FF;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: Inter, Pretendard, -apple-system, sans-serif;
+  font-size: 13px; line-height: 1.45;
+}
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 20px; border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+header h1 { font-size: 15px; font-weight: 600; }
+header .sub { color: var(--muted); font-size: 12px; }
+nav { display: flex; gap: 4px; margin-left: auto; }
+nav a {
+  color: var(--muted); text-decoration: none; padding: 4px 10px;
+  border-radius: 4px; font-size: 12px;
+}
+nav a:hover, nav a.active { color: var(--text); background: var(--bg); }
+.pill {
+  display: inline-block; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600;
+}
+.pill.demo { color: var(--warning); border: 1px solid var(--warning); background: transparent; }
+.pill.live { color: var(--accent); border: 1px solid var(--accent); }
+.pill.err { color: var(--danger); border: 1px solid var(--danger); }
+main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 12px 14px;
+}
+.card .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+.card .value { font-size: 20px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+th, td { padding: 8px 12px; text-align: left; height: 38px; font-size: 12px; }
+th { color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+td { border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.st-done, .st-filled { color: var(--accent); }
+.st-failed, .st-cancelled { color: var(--danger); }
+.st-live, .st-received, .st-partially_filled, .st-routed, .st-accepted, .st-created { color: var(--info); }
+.st-unknown { color: var(--warning); }
+h2 { font-size: 14px; margin-bottom: 12px; }
+.empty { color: var(--muted); padding: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>btc-order</h1>
+  <span class="sub">Terminal Ops</span>
+  <span class="pill demo">DEMO</span>
+  <nav>
+    <a href="/dashboard" class="{% block nav_home %}{% endblock %}">홈</a>
+    <a href="/dashboard/signals" class="{% block nav_signals %}{% endblock %}">신호</a>
+    <a href="/dashboard/orders" class="{% block nav_orders %}{% endblock %}">주문</a>
+    <a href="/dashboard/assets" class="{% block nav_assets %}{% endblock %}">자산</a>
+    <a href="/dashboard/errors" class="{% block nav_errors %}{% endblock %}">오류</a>
+  </nav>
+</header>
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>
