@@ -22,7 +22,9 @@ class Engine:
         adapters: dict[str, ExchangeAdapter],
         rate_per_sec: float = 5.0,
         burst: float = 5.0,
+        notifier=None,
     ):
+        self.notifier = notifier
         self._sf = session_factory
         self._adapters = adapters
         self._queues = ExchangeQueues(list(adapters))
@@ -79,7 +81,8 @@ class Engine:
 
             log.info("rate-limit acquire exchange=%s signal=%s", exchange, signal_id)
             await self._limiters[exchange].acquire()
-            order = await place_order(session, signal, self._adapters[exchange])
+            order = await place_order(session, signal, self._adapters[exchange],
+                                      notifier=self.notifier)
             if order.status == "failed":
                 transition(session, signal, "failed", actor="engine", reason="order failed")
             elif order.status == "unknown":

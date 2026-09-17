@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.adapters.base import ExchangeAdapter, ExchangeError, OrderRequest, OrderResult, ResponseLost
 from app.db.models import ErrorEvent, Order, Signal
 from app.domain.idempotency import client_order_id
+from app.services.notify import Notifier
 
 OPEN_STATUSES = {"created", "live", "partially_filled"}
 RECONCILE_STATUSES = OPEN_STATUSES | {"unknown"}
@@ -87,7 +88,12 @@ async def _confirm(adapter: ExchangeAdapter, cid: str) -> OrderResult | None:
     return None
 
 
-async def place_order(session: Session, signal: Signal, adapter: ExchangeAdapter) -> Order:
+async def place_order(
+    session: Session,
+    signal: Signal,
+    adapter: ExchangeAdapter,
+    notifier: Notifier | None = None,
+) -> Order:
     """Idempotent place. No blind retry: ambiguous results are resolved via
     get_order_by_client_id before any new place attempt."""
     cid = client_order_id(signal.exchange, signal.signal_id)
@@ -119,9 +125,13 @@ async def place_order(session: Session, signal: Signal, adapter: ExchangeAdapter
             order.status = "unknown"
             _record_error(session, signal, "RESPONSE_LOST",
                           "place response lost; client-order lookup empty after retries", order)
+            if notifier:
+                await notifier.send("주문 상태 불명", f"signal={signal.signal_id} cid={cid}")
     except ExchangeError as e:
         order.status = "failed"
         _record_error(session, signal, e.code, str(e), order)
+        if notifier:
+            await notifier.send("주문 실패", f"signal={signal.signal_id} {e.code}: {e}")
     else:
         _apply_remote(order, result)
 

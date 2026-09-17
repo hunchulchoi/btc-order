@@ -7,5 +7,23 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://btc-order:btc-order@localhost:5432/btc-order"
     api_shared_secret: str = "dev-secret"
 
+    alert_channel: str = "none"  # none | telegram | email | all
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    mail_from: str = "btc-order@localhost"
+    mail_to: str = ""
+
+    okx_api_key: str = ""
+    okx_api_secret: str = ""
+    okx_passphrase: str = ""
+    bitget_api_key: str = ""
+    bitget_api_secret: str = ""
+    bitget_passphrase: str = ""
+    demo_trading: bool = True
+
 
 settings = Settings()
