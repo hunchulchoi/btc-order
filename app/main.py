@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from sqlalchemy.orm import sessionmaker
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, RedirectResponse
 
 from app.api.routes import dashboard, signals
 from app.config import settings
@@ -118,6 +118,11 @@ app.add_middleware(DashboardAuthMiddleware)
 app.include_router(signals.router)
 app.include_router(dashboard.router)
 app.include_router(dashboard.html)
+
+
+@app.get("/")
+def root():
+    return RedirectResponse("/dashboard")
 
 
 @app.get("/healthz")

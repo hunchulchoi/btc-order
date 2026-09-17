@@ -42,6 +42,13 @@ def test_dashboard_home_renders(client):
     assert "#0F1419" in resp.text  # dark bg token
 
 
+def test_root_redirects_to_dashboard(client):
+    anon = TestClient(client.app)
+    resp = anon.get("/", follow_redirects=False)
+    assert resp.status_code == 307
+    assert resp.headers["location"] == "/dashboard"
+
+
 def test_dashboard_requires_auth(client):
     anon = TestClient(client.app)
     resp = anon.get("/dashboard")
