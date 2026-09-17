@@ -51,7 +51,7 @@ received → accepted → routed → done
 
 ## 테스트
 
-16 passed: 마이그레이션 up/down, 중복 거부, 인덱스/제약, API 인증·검증·멱등, 상태 전이·불법 전이·중복 종료.
+19 passed: 마이그레이션 up/down, 중복 거부, 인덱스/제약, API 인증·검증·멱등, 상태 전이·불법 전이·중복 종료.
 
 ## 다음 (M2)
 
