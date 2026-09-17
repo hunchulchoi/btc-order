@@ -6,7 +6,7 @@
 ## 스택
 
 - Python 3.12 (uv), FastAPI, SQLAlchemy 2, Alembic, psycopg, pydantic-settings
-- Postgres 16 (docker-compose, postgres:16-alpine)
+- Postgres 18 (외부 네트워크 postgres_default 공유 인스턴스)
 
 ## 스키마 (BTCORDER-4)
 

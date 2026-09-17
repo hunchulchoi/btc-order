@@ -1,28 +1,59 @@
+name: btc-order
+
 services:
-  postgres:
-    image: postgres:16-alpine
-    env_file: .env
-    ports:
-      - "5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   app:
-    build: .
-    env_file: .env
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: btc-order:latest
+    container_name: btc-order-app
+    restart: "no"
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-    ports:
-      - "127.0.0.1:8000:8000"
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: unless-stopped
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://btc-order:${POSTGRES_PASSWORD}@postgres:5432/btc-order}
+      API_SHARED_SECRET: ${API_SHARED_SECRET:-dev-secret}
+      ALERT_CHANNEL: ${ALERT_CHANNEL:-none}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-btc-order@localhost}
+      MAIL_TO: ${MAIL_TO:-}
+      OKX_API_KEY: ${OKX_API_KEY:-}
+      OKX_API_SECRET: ${OKX_API_SECRET:-}
+      OKX_PASSPHRASE: ${OKX_PASSPHRASE:-}
+      BITGET_API_KEY: ${BITGET_API_KEY:-}
+      BITGET_API_SECRET: ${BITGET_API_SECRET:-}
+      BITGET_PASSPHRASE: ${BITGET_PASSPHRASE:-}
+      DEMO_TRADING: ${DEMO_TRADING:-true}
+    networks:
+      - traefik
+      - postgres
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')\" || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    labels:
+      - "sablier.enable=true"
+      - "sablier.group=btc-order"
+      - "traefik.enable=true"
+      - "traefik.docker.allownonrunning=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK:-traefik_default}"
+      - "traefik.http.routers.btc-order.rule=Host(`${TRAEFIK_HOST:-btc-order.devfor.link}`)"
+      - "traefik.http.routers.btc-order.entrypoints=${TRAEFIK_ENTRYPOINTS:-web,websecure}"
+      - "traefik.http.routers.btc-order.tls=true"
+      - "traefik.http.routers.btc-order.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.routers.btc-order.middlewares=sablier-btc-order@file"
+      - "traefik.http.routers.btc-order.service=btc-order"
+      - "traefik.http.services.btc-order.loadbalancer.server.port=8000"
 
-volumes:
-  pgdata:
+networks:
+  traefik:
+    name: ${TRAEFIK_NETWORK:-traefik_default}
+    external: true
+  postgres:
+    name: ${POSTGRES_NETWORK:-postgres_default}
+    external: true

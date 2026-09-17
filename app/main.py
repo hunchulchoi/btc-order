@@ -80,8 +80,9 @@ class DashboardAuthMiddleware(BaseHTTPMiddleware):
                 return JSONResponse({"detail": {"code": "unauthorized"}}, status_code=401)
             response = await call_next(request)
             if via_query:
+                is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
                 response.set_cookie(DASHBOARD_COOKIE, secret, httponly=True,
-                                    samesite="lax")
+                                    samesite="lax", secure=is_https)
             return response
         return await call_next(request)
 
