@@ -82,6 +82,9 @@ class Engine:
             order = await place_order(session, signal, self._adapters[exchange])
             if order.status == "failed":
                 transition(session, signal, "failed", actor="engine", reason="order failed")
+            elif order.status == "unknown":
+                log.warning("order %s outcome unknown, leaving signal routed for reconcile",
+                            order.client_order_id)
             else:
                 transition(session, signal, "done", actor="engine")
 
@@ -109,8 +112,12 @@ class Engine:
     async def stop(self, timeout: float = 10.0) -> None:
         """Graceful: drain queued signals, then cancel workers."""
         self._running = False
-        await self._queues.drain_all(timeout)
-        for w in self._workers:
-            w.cancel()
-        await asyncio.gather(*self._workers, return_exceptions=True)
-        self._workers.clear()
+        try:
+            await self._queues.drain_all(timeout)
+        except TimeoutError:
+            log.warning("drain timeout, cancelling workers with pending items")
+        finally:
+            for w in self._workers:
+                w.cancel()
+            await asyncio.gather(*self._workers, return_exceptions=True)
+            self._workers.clear()

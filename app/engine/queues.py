@@ -14,5 +14,6 @@ class ExchangeQueues:
         return list(self._queues)
 
     async def drain_all(self, timeout: float) -> None:
-        for q in self._queues.values():
-            await asyncio.wait_for(q.join(), timeout)
+        await asyncio.wait_for(
+            asyncio.gather(*(q.join() for q in self._queues.values())), timeout
+        )

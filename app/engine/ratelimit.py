@@ -4,6 +4,10 @@ import time
 
 class TokenBucket:
     def __init__(self, rate: float, capacity: float):
+        if rate <= 0:
+            raise ValueError("rate must be > 0")
+        if capacity < 1:
+            raise ValueError("capacity must be >= 1")
         self.rate = rate
         self.capacity = capacity
         self._tokens = float(capacity)

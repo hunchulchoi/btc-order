@@ -89,6 +89,29 @@ async def test_retry_same_signal_does_not_double_place(session, signal):
 
 
 @pytest.mark.asyncio
+async def test_lost_response_with_no_remote_marks_unknown(session, signal):
+    """Response lost AND exchange has no order -> 'unknown' (not failed), recoverable."""
+    from app.adapters.fake import FakeAdapter
+    from app.services.order_service import place_order
+
+    adapter = FakeAdapter("okx")
+    adapter.place_order = _place_raises_lost  # type: ignore[method-assign]
+
+    order = await place_order(session, signal, adapter)
+    assert order.status == "unknown"
+
+    from app.db.models import ErrorEvent
+    ev = session.execute(select(ErrorEvent)).scalars().all()
+    assert len(ev) == 1 and ev[0].code == "RESPONSE_LOST"
+
+
+async def _place_raises_lost(req):
+    from app.adapters.base import ResponseLost
+
+    raise ResponseLost("lost")
+
+
+@pytest.mark.asyncio
 async def test_lost_response_recovers_via_client_id_lookup(session, signal):
     """Place succeeded on exchange but response lost: re-place must GET-confirm, not blind retry."""
     from app.adapters.fake import FakeAdapter
