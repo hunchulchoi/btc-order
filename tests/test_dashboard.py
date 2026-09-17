@@ -22,6 +22,7 @@ def client():
     from app.main import app
 
     with TestClient(app) as c:
+        c.headers["X-API-Secret"] = settings.api_shared_secret
         yield c
 
 
@@ -41,8 +42,17 @@ def test_dashboard_home_renders(client):
     assert "#0F1419" in resp.text  # dark bg token
 
 
-def test_dashboard_requires_secret_or_allows_local(client):
-    # dashboard served without API secret but must not expose raw UUIDs
+def test_dashboard_requires_auth(client):
+    anon = TestClient(client.app)
+    resp = anon.get("/dashboard")
+    assert resp.status_code == 401
+
+    resp = anon.get(f"/dashboard?secret={settings.api_shared_secret}")
+    assert resp.status_code == 200
+    assert "dashboard_auth" in resp.headers.get("set-cookie", "")
+
+
+def test_dashboard_secret_query_param_sets_cookie(client):
     seed(client)
     resp = client.get("/dashboard/signals")
     assert resp.status_code == 200

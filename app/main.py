@@ -1,3 +1,4 @@
+import hmac
 import logging
 import uuid
 from contextlib import asynccontextmanager
@@ -5,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from sqlalchemy.orm import sessionmaker
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.responses import JSONResponse
 
 from app.api.routes import dashboard, signals
 from app.config import settings
@@ -40,8 +42,48 @@ def build_adapters() -> dict:
         adapters["bitget"] = FakeAdapter("bitget")
     for name, a in adapters.items():
         if isinstance(a, FakeAdapter):
-            log.warning("adapter %s: no API key — FakeAdapter fallback", name)
+            log.warning("adapter %s: DEMO mode, no API key — FakeAdapter fallback", name)
+    if not adapters:
+        raise RuntimeError(
+            "no exchange adapters configured: set API keys, or DEMO_TRADING=true for FakeAdapter"
+        )
+    if not settings.demo_trading and any(isinstance(a, FakeAdapter) for a in adapters.values()):
+        raise RuntimeError("DEMO_TRADING=false but some adapters have no API keys")
     return adapters
+
+
+DASHBOARD_COOKIE = "dashboard_auth"
+
+
+class DashboardAuthMiddleware(BaseHTTPMiddleware):
+    """Protect /dashboard* and /api/dashboard*: X-API-Secret header, auth cookie,
+    or ?secret= (sets httponly cookie for subsequent HTMX polls)."""
+
+    async def dispatch(self, request: Request, call_next):
+        path = request.url.path
+        if path.startswith("/dashboard") or path.startswith("/api/dashboard"):
+            secret = settings.api_shared_secret
+            via_query = False
+            ok = False
+            for cand in (
+                request.headers.get("x-api-secret", ""),
+                request.cookies.get(DASHBOARD_COOKIE, ""),
+            ):
+                if cand and hmac.compare_digest(cand, secret):
+                    ok = True
+            if not ok:
+                cand = request.query_params.get("secret", "")
+                if cand and hmac.compare_digest(cand, secret):
+                    ok = True
+                    via_query = True
+            if not ok:
+                return JSONResponse({"detail": {"code": "unauthorized"}}, status_code=401)
+            response = await call_next(request)
+            if via_query:
+                response.set_cookie(DASHBOARD_COOKIE, secret, httponly=True,
+                                    samesite="lax")
+            return response
+        return await call_next(request)
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
@@ -63,10 +105,15 @@ async def lifespan(app: FastAPI):
     app.state.adapters = adapters
     yield
     await eng.stop()
+    for ch in getattr(notifier, "_channels", []):
+        close = getattr(ch, "close", None)
+        if close:
+            await close()
 
 
 app = FastAPI(title="btc-order", lifespan=lifespan)
 app.add_middleware(RequestIDMiddleware)
+app.add_middleware(DashboardAuthMiddleware)
 app.include_router(signals.router)
 app.include_router(dashboard.router)
 app.include_router(dashboard.html)
