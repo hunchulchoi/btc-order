@@ -17,6 +17,7 @@ Portainer Web UI > Stacks > Add stack:
 1. `docker-compose.yml` 내용을 웹 에디터에 붙여넣습니다.
 2. `Environment variables` 섹션에 필요한 환경변수(거래소 API 키, 텔레그램 토큰, 시크릿 등)를 입력합니다.
 3. Deploy the stack을 클릭합니다.
+   - `pull_policy: never`가 설정되어 있어 외부 레지스트리 pull 시도 없이 로컬 이미지를 바로 사용합니다. (최초 1회 호스트에서 `docker compose build` 완료 필요)
    - `env_file:` 경로가 없으므로 Portainer에서 경로 오류 없이 정상 배포됩니다.
    - `restart: "no"`로 설정되어 Sablier에 의한 컨테이너 절전/재기동 라이프사이클이 정상 작동합니다.
 
