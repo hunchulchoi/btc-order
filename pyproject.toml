@@ -11,6 +11,9 @@ dependencies = [
     "uvicorn[standard]>=0.53.0",
 ]
 
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
