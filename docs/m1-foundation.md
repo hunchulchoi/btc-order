@@ -44,8 +44,10 @@ received → accepted → routed → done
 
 - 전이 표: `app/domain/signal_state.py`
 - 모든 전이 `signal_state_events`에 actor/reason/UTC 시각 저장 (원자적 커밋)
-- 불법 전이 → `InvalidTransition`, 상태 불변
-- 중복 수신 시 아직 `received`인 신호는 `ignored_duplicate`로 종료
+- 불법 전이 → `InvalidTransition`, 상태 불변 (행 단위 `SELECT FOR UPDATE` 락)
+- 중복 수신: 원본 상태 보존, `409 ignored_duplicate` 응답만 반환 (재시도 시 유효 신호 취소 방지)
+- 금액/수량은 `Numeric(36,18)` + `Decimal` (float 부동소수점 사용 안 함)
+- `limit`/`post_only` 주문은 `px > 0` 필수 (Pydantic validator)
 
 ## 테스트
 

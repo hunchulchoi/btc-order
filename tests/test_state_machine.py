@@ -109,7 +109,7 @@ def test_terminal_states_no_further_transition(session, signal):
         transition(session, signal2, "routed", actor="engine")
 
 
-def test_duplicate_ingest_marks_ignored(session, signal):
+def test_duplicate_ingest_does_not_mutate_original(session, signal):
     from app.services.signal_service import ingest_signal
     from app.schemas.signal import SignalIn
 
@@ -120,4 +120,13 @@ def test_duplicate_ingest_marks_ignored(session, signal):
     _, created = ingest_signal(session, payload)
     assert created is False
     session.refresh(signal)
-    assert signal.status == "ignored_duplicate"
+    assert signal.status == "received"
+
+
+def test_failed_transition_from_accepted(session, signal):
+    from app.services.state_machine import transition
+
+    transition(session, signal, "accepted", actor="engine")
+    transition(session, signal, "failed", actor="engine", reason="validation")
+    session.refresh(signal)
+    assert signal.status == "failed"

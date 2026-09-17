@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from sqlalchemy import DateTime, ForeignKey, Index, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -22,8 +23,8 @@ class Signal(Base):
     market: Mapped[str] = mapped_column(String(16), nullable=False)
     side: Mapped[str] = mapped_column(String(8), nullable=False)
     ord_type: Mapped[str] = mapped_column(String(16), nullable=False)
-    px: Mapped[float | None] = mapped_column(Numeric(36, 18), nullable=True)
-    sz: Mapped[float] = mapped_column(Numeric(36, 18), nullable=False)
+    px: Mapped[Decimal | None] = mapped_column(Numeric(36, 18), nullable=True)
+    sz: Mapped[Decimal] = mapped_column(Numeric(36, 18), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="received")
     raw_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
@@ -49,9 +50,9 @@ class Order(Base):
     inst_id: Mapped[str] = mapped_column(String(64), nullable=False)
     side: Mapped[str] = mapped_column(String(8), nullable=False)
     ord_type: Mapped[str] = mapped_column(String(16), nullable=False)
-    px: Mapped[float | None] = mapped_column(Numeric(36, 18), nullable=True)
-    sz: Mapped[float] = mapped_column(Numeric(36, 18), nullable=False)
-    filled_sz: Mapped[float] = mapped_column(Numeric(36, 18), nullable=False, default=0)
+    px: Mapped[Decimal | None] = mapped_column(Numeric(36, 18), nullable=True)
+    sz: Mapped[Decimal] = mapped_column(Numeric(36, 18), nullable=False)
+    filled_sz: Mapped[Decimal] = mapped_column(Numeric(36, 18), nullable=False, default=Decimal("0"))
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="created")
     raw_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
@@ -77,8 +78,8 @@ class Fill(Base):
         UUID(as_uuid=True), ForeignKey("orders.id"), nullable=False
     )
     exchange_fill_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    px: Mapped[float] = mapped_column(Numeric(36, 18), nullable=False)
-    sz: Mapped[float] = mapped_column(Numeric(36, 18), nullable=False)
+    px: Mapped[Decimal] = mapped_column(Numeric(36, 18), nullable=False)
+    sz: Mapped[Decimal] = mapped_column(Numeric(36, 18), nullable=False)
     ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     raw_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

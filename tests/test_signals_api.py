@@ -82,8 +82,8 @@ def test_duplicate_signal_id_no_second_row(client):
     assert resp1.status_code == 201
 
     resp2 = client.post("/signals", json=VALID_SIGNAL, headers=auth_headers())
-    assert resp2.status_code in (200, 409)
-    assert resp2.json()["status"] in ("ignored_duplicate", "duplicate")
+    assert resp2.status_code == 409
+    assert resp2.json()["status"] == "ignored_duplicate"
 
     eng = create_engine(settings.database_url)
     with Session(eng) as session:
@@ -91,6 +91,29 @@ def test_duplicate_signal_id_no_second_row(client):
 
         count = session.query(Signal).filter_by(signal_id="sig-api-1").count()
         assert count == 1
+
+
+def test_limit_order_without_px_rejected(client):
+    bad = {**VALID_SIGNAL, "signal_id": "sig-api-nopx"}
+    del bad["px"]
+    resp = client.post("/signals", json=bad, headers=auth_headers())
+    assert resp.status_code == 422
+
+
+def test_decimal_precision_preserved(client):
+    precise = {**VALID_SIGNAL, "signal_id": "sig-api-precise", "px": "0.00000001", "sz": "12345.123456789012345678"}
+    resp = client.post("/signals", json=precise, headers=auth_headers())
+    assert resp.status_code == 201
+
+    eng = create_engine(settings.database_url)
+    with Session(eng) as session:
+        from app.db.models import Signal
+
+        from decimal import Decimal
+
+        row = session.query(Signal).filter_by(signal_id="sig-api-precise").one()
+        assert row.px == Decimal("0.00000001")
+        assert row.sz == Decimal("12345.123456789012345678")
 
 
 def test_response_has_request_id(client):

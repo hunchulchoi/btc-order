@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class SignalIn(BaseModel):
@@ -18,6 +18,12 @@ class SignalIn(BaseModel):
     time_in_force: str | None = Field(default=None, alias="timeInForce")
 
     model_config = {"populate_by_name": True, "extra": "allow"}
+
+    @model_validator(mode="after")
+    def check_price(self):
+        if self.ord_type in ("limit", "post_only") and (self.px is None or self.px <= 0):
+            raise ValueError("px required and must be > 0 for limit/post_only orders")
+        return self
 
 
 class SignalOut(BaseModel):

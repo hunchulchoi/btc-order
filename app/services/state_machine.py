@@ -1,3 +1,4 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import Signal, SignalStateEvent
@@ -17,8 +18,12 @@ def transition(
     reason: str | None = None,
 ) -> Signal:
     """Move signal to to_state if legal, persist the transition event atomically."""
-    if not can_transition(signal.status, to_state):
-        raise InvalidTransition(f"{signal.status} -> {to_state}")
+    locked = session.execute(
+        select(Signal).where(Signal.id == signal.id).with_for_update()
+    ).scalar_one()
+    if not can_transition(locked.status, to_state):
+        raise InvalidTransition(f"{locked.status} -> {to_state}")
+    signal = locked
 
     event = SignalStateEvent(
         signal_id=signal.id,
