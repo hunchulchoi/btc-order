@@ -38,13 +38,17 @@ class FakeAdapter:
             raise ResponseLost("response dropped after place")
         return result
 
-    async def get_order_by_client_id(self, client_order_id: str) -> OrderResult | None:
+    async def get_order_by_client_id(
+        self, client_order_id: str, inst_id: str | None = None
+    ) -> OrderResult | None:
         return self._orders.get(client_order_id)
 
     async def get_open_orders(self) -> list[OrderResult]:
         return [o for o in self._orders.values() if o.status in ("live", "partially_filled")]
 
-    async def cancel_order(self, client_order_id: str) -> OrderResult | None:
+    async def cancel_order(
+        self, client_order_id: str, inst_id: str | None = None
+    ) -> OrderResult | None:
         order = self._orders.get(client_order_id)
         if order is not None:
             order.status = "cancelled"
