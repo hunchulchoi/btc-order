@@ -109,6 +109,25 @@ class ErrorEvent(Base):
     __table_args__ = (Index("ix_error_events_created_at", "created_at"),)
 
 
+class SignalStateEvent(Base):
+    __tablename__ = "signal_state_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    signal_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("signals.id"), nullable=False
+    )
+    from_state: Mapped[str] = mapped_column(String(32), nullable=False)
+    to_state: Mapped[str] = mapped_column(String(32), nullable=False)
+    actor: Mapped[str] = mapped_column(String(64), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    __table_args__ = (
+        Index("ix_signal_state_events_signal_id", "signal_id"),
+        Index("ix_signal_state_events_created_at", "created_at"),
+    )
+
+
 class Snapshot(Base):
     __tablename__ = "snapshots"
 

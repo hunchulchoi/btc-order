@@ -12,6 +12,13 @@ def ingest_signal(session: Session, payload: SignalIn) -> tuple[Signal, bool]:
         select(Signal).where(Signal.signal_id == payload.signal_id)
     ).scalar_one_or_none()
     if existing is not None:
+        if existing.status == "received":
+            from app.services.state_machine import transition
+
+            transition(
+                session, existing, "ignored_duplicate",
+                actor="api", reason="duplicate signal_id",
+            )
         return existing, False
 
     signal = Signal(
