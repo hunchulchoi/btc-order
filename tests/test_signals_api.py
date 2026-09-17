@@ -93,6 +93,36 @@ def test_duplicate_signal_id_no_second_row(client):
         assert count == 1
 
 
+def test_duplicate_with_different_payload_keeps_original(client):
+    resp1 = client.post("/signals", json=VALID_SIGNAL, headers=auth_headers())
+    assert resp1.status_code == 201
+
+    eng = create_engine(settings.database_url)
+    with Session(eng) as session:
+        from app.db.models import Signal
+
+        before = session.query(Signal).filter_by(signal_id="sig-api-1").one()
+        updated_before, px_before = before.updated_at, before.px
+
+    different = {**VALID_SIGNAL, "px": "99999", "sz": "5"}
+    resp2 = client.post("/signals", json=different, headers=auth_headers())
+    assert resp2.status_code == 409
+
+    with Session(eng) as session:
+        from app.db.models import Signal
+
+        row = session.query(Signal).filter_by(signal_id="sig-api-1").one()
+        assert row.px == px_before
+        assert row.raw_json["sz"] == "0.01"
+        assert row.updated_at == updated_before
+
+
+def test_json_float_px_rejected(client):
+    bad = {**VALID_SIGNAL, "signal_id": "sig-api-float", "px": 50000.5}
+    resp = client.post("/signals", json=bad, headers=auth_headers())
+    assert resp.status_code == 422
+
+
 def test_limit_order_without_px_rejected(client):
     bad = {**VALID_SIGNAL, "signal_id": "sig-api-nopx"}
     del bad["px"]

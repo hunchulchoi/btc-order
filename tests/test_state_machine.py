@@ -58,7 +58,10 @@ def test_valid_transition_logged(session, signal):
     assert events[0].to_state == "accepted"
     assert events[0].actor == "engine"
     assert events[0].reason == "validated"
+    from datetime import timedelta
+
     assert events[0].created_at.tzinfo is not None
+    assert events[0].created_at.utcoffset() == timedelta(0)
 
 
 def test_full_happy_path(session, signal):

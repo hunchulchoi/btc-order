@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class SignalIn(BaseModel):
@@ -18,6 +18,13 @@ class SignalIn(BaseModel):
     time_in_force: str | None = Field(default=None, alias="timeInForce")
 
     model_config = {"populate_by_name": True, "extra": "allow"}
+
+    @field_validator("px", "sz", mode="before")
+    @classmethod
+    def reject_float(cls, v):
+        if isinstance(v, float):
+            raise ValueError("float not allowed for px/sz; use string or int")
+        return v
 
     @model_validator(mode="after")
     def check_price(self):

@@ -7,7 +7,10 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 
-EXPECTED_TABLES = {"signals", "orders", "fills", "error_events", "snapshots", "alembic_version"}
+EXPECTED_TABLES = {
+    "signals", "orders", "fills", "error_events",
+    "signal_state_events", "snapshots", "alembic_version",
+}
 
 
 @pytest.fixture()

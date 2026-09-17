@@ -46,12 +46,13 @@ received → accepted → routed → done
 - 모든 전이 `signal_state_events`에 actor/reason/UTC 시각 저장 (원자적 커밋)
 - 불법 전이 → `InvalidTransition`, 상태 불변 (행 단위 `SELECT FOR UPDATE` 락)
 - 중복 수신: 원본 상태 보존, `409 ignored_duplicate` 응답만 반환 (재시도 시 유효 신호 취소 방지)
-- 금액/수량은 `Numeric(36,18)` + `Decimal` (float 부동소수점 사용 안 함)
+- 금액/수량은 `Numeric(36,18)` + `Decimal` (JSON float 입력 422 거부, 문자열/정수만)
 - `limit`/`post_only` 주문은 `px > 0` 필수 (Pydantic validator)
+- 빈 시크릿 설정/헤더는 항상 401
 
 ## 테스트
 
-19 passed: 마이그레이션 up/down, 중복 거부, 인덱스/제약, API 인증·검증·멱등, 상태 전이·불법 전이·중복 종료.
+21 passed: 마이그레이션 up/down, 중복 거부, 인덱스/제약, API 인증·검증·멱등, 상태 전이·불법 전이·중복 종료.
 
 ## 다음 (M2)
 
