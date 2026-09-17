@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: Dockerfile
     image: btc-order:latest
-    pull_policy: never
+    pull_policy: build
     container_name: btc-order-app
     restart: "no"
     environment:
