@@ -121,8 +121,9 @@ app.include_router(dashboard.html)
 
 
 @app.get("/")
-def root():
-    return RedirectResponse("/dashboard")
+def root(request: Request):
+    query = request.url.query
+    return RedirectResponse(f"/dashboard?{query}" if query else "/dashboard")
 
 
 @app.get("/healthz")

@@ -49,6 +49,17 @@ def test_root_redirects_to_dashboard(client):
     assert resp.headers["location"] == "/dashboard"
 
 
+def test_root_redirect_preserves_secret_query(client):
+    anon = TestClient(client.app)
+    secret = settings.api_shared_secret
+    resp = anon.get(f"/?secret={secret}", follow_redirects=False)
+    assert resp.status_code == 307
+    assert resp.headers["location"] == f"/dashboard?secret={secret}"
+    resp = anon.get(f"/?secret={secret}")
+    assert resp.status_code == 200
+    assert "dashboard_auth" in resp.headers.get("set-cookie", "")
+
+
 def test_dashboard_requires_auth(client):
     anon = TestClient(client.app)
     resp = anon.get("/dashboard")
