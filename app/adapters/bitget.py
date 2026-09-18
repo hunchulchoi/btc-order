@@ -97,6 +97,24 @@ class BitgetAdapter:
             raise ExchangeError(payload.get("code", "?"), payload.get("msg", ""))
         return payload
 
+    _GRANULARITY = {"1m": "1min", "5m": "5min", "15m": "15min", "1H": "1h"}
+
+    async def get_candles(self, inst_id: str, bar: str = "1m",
+                          limit: int = 100) -> list[dict]:
+        payload = await self._public_get(
+            "/api/v2/spot/market/candles",
+            {"symbol": inst_id.replace("-", ""),
+             "granularity": self._GRANULARITY.get(bar, bar),
+             "limit": str(limit)},
+        )
+        rows = payload["data"]  # newest first: [ts,o,h,l,c,baseVol,quoteVol]
+        return [
+            {"ts": int(r[0]), "o": Decimal(r[1]), "h": Decimal(r[2]),
+             "l": Decimal(r[3]), "c": Decimal(r[4]),
+             "vol": Decimal(r[5]) if r[5] else None}
+            for r in reversed(rows)
+        ]
+
     async def get_ticker(self, inst_id: str) -> dict:
         # Bitget spot symbols have no separator: BTC-USDT -> BTCUSDT
         payload = await self._public_get(

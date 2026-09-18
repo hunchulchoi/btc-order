@@ -95,6 +95,20 @@ class OkxAdapter:
             raise ExchangeError(payload.get("code", "?"), payload.get("msg", ""))
         return payload
 
+    async def get_candles(self, inst_id: str, bar: str = "1m",
+                          limit: int = 100) -> list[dict]:
+        payload = await self._public_get(
+            "/api/v5/market/candles",
+            {"instId": inst_id, "bar": bar, "limit": str(limit)},
+        )
+        rows = payload["data"]  # newest first: [ts,o,h,l,c,vol,...]
+        return [
+            {"ts": int(r[0]), "o": Decimal(r[1]), "h": Decimal(r[2]),
+             "l": Decimal(r[3]), "c": Decimal(r[4]),
+             "vol": Decimal(r[5]) if r[5] else None}
+            for r in reversed(rows)
+        ]
+
     async def get_ticker(self, inst_id: str) -> dict:
         payload = await self._public_get("/api/v5/market/ticker", {"instId": inst_id})
         d = payload["data"][0]

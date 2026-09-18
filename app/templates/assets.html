@@ -4,6 +4,77 @@
 {% block content %}
 <h2>시세</h2>
 <p class="note">시세 스냅샷 (잔고/포지션 미연동)</p>
+<div class="card chart candle-wrap">
+  <div class="chart-head">
+    <span class="mono" id="candle-label">BTC-USDT</span>
+    <span class="chips">
+      <button class="chip active" data-ex="okx">OKX</button>
+      <button class="chip" data-ex="bitget">Bitget</button>
+    </span>
+    <span class="chips">
+      <button class="chip active" data-bar="1m">1m</button>
+      <button class="chip" data-bar="5m">5m</button>
+      <button class="chip" data-bar="15m">15m</button>
+      <button class="chip" data-bar="1H">1H</button>
+    </span>
+  </div>
+  <div id="candle-legend" class="mono"></div>
+  <div id="candle-chart"></div>
+</div>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+(function () {
+  const el = document.getElementById('candle-chart');
+  const legend = document.getElementById('candle-legend');
+  const chart = LightweightCharts.createChart(el, {
+    width: el.clientWidth, height: 320,
+    layout: {background: {type: 'solid', color: 'transparent'}, textColor: '#8B9BB0', fontSize: 11},
+    grid: {vertLines: {color: '#1C2630'}, horzLines: {color: '#1C2630'}},
+    timeScale: {borderColor: '#2A3542', timeVisible: true, secondsVisible: false},
+    rightPriceScale: {borderColor: '#2A3542'},
+    crosshair: {mode: LightweightCharts.CrosshairMode.Normal},
+  });
+  const series = chart.addCandlestickSeries({
+    upColor: '#3DDC97', downColor: '#FF5C5C',
+    wickUpColor: '#3DDC97', wickDownColor: '#FF5C5C', borderVisible: false,
+  });
+  const state = {ex: 'okx', bar: '1m', inst: 'BTC-USDT'};
+  let lastRows = [];
+  function fmt(d) {
+    if (!d) { legend.textContent = ''; return; }
+    legend.textContent = `O ${d.open}  H ${d.high}  L ${d.low}  C ${d.close}` +
+      (d.volume ? `  V ${d.volume}` : '');
+  }
+  chart.subscribeCrosshairMove(p => {
+    fmt(p.seriesData ? p.seriesData.get(series) : null);
+  });
+  async function load() {
+    try {
+      const r = await fetch(`/api/dashboard/candles?exchange=${state.ex}&inst=${state.inst}&bar=${state.bar}`);
+      if (!r.ok) { legend.textContent = '시세 로드 실패'; return; }
+      lastRows = await r.json();
+      series.setData(lastRows.map(d => ({time: d.time, open: +d.open, high: +d.high, low: +d.low, close: +d.close})));
+      chart.timeScale().fitContent();
+      fmt(lastRows[lastRows.length - 1]);
+    } catch (e) { legend.textContent = '시세 로드 실패'; }
+  }
+  for (const b of document.querySelectorAll('.chip[data-ex]')) {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.chip[data-ex]').forEach(c => c.classList.toggle('active', c === b));
+      state.ex = b.dataset.ex; load();
+    });
+  }
+  for (const b of document.querySelectorAll('.chip[data-bar]')) {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.chip[data-bar]').forEach(c => c.classList.toggle('active', c === b));
+      state.bar = b.dataset.bar; load();
+    });
+  }
+  new ResizeObserver(() => chart.applyOptions({width: el.clientWidth})).observe(el);
+  load();
+  setInterval(load, 30000);
+})();
+</script>
 <div hx-get="/dashboard/assets" hx-trigger="every 5s" hx-select="#assets-body" hx-target="#assets-body" hx-swap="outerHTML">
 <div id="assets-body">
 {% for c in charts %}

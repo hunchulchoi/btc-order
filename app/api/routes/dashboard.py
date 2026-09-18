@@ -125,6 +125,30 @@ def api_summary(session: Session = Depends(get_session)):
     return _summary(session)
 
 
+@router.get("/api/dashboard/candles")
+async def api_candles(request: Request, exchange: str = "okx",
+                      inst: str = "BTC-USDT", bar: str = "1m"):
+    adapter = getattr(request.app.state, "market_adapters", {}).get(exchange)
+    get_candles = getattr(adapter, "get_candles", None)
+    if get_candles is None:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=400,
+                            detail=f"unknown exchange: {exchange}")
+    try:
+        rows = await get_candles(inst, bar)
+    except Exception as e:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=502, detail=str(e)) from e
+    return [
+        {"time": r["ts"] // 1000, "open": str(r["o"]), "high": str(r["h"]),
+         "low": str(r["l"]), "close": str(r["c"]),
+         "volume": str(r["vol"]) if r.get("vol") is not None else None}
+        for r in rows
+    ]
+
+
 @html.get("/dashboard")
 def home(request: Request, session: Session = Depends(get_session)):
     signals = session.execute(

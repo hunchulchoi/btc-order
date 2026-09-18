@@ -141,6 +141,7 @@ async def lifespan(app: FastAPI):
     ))
     app.state.engine = eng
     app.state.adapters = adapters
+    app.state.market_adapters = md_adapters
     yield
     snap_task.cancel()
     with contextlib.suppress(asyncio.CancelledError):

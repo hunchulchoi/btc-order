@@ -27,6 +27,15 @@ class FakeAdapter:
             "demo": True,
         }
 
+    async def get_candles(self, inst_id: str, bar: str = "1m",
+                          limit: int = 100) -> list[dict]:
+        now = int(time.time() * 1000)
+        return [
+            {"ts": now - i * 60_000, "o": Decimal("50000"), "h": Decimal("50010"),
+             "l": Decimal("49990"), "c": Decimal("50005"), "vol": Decimal("1")}
+            for i in range(min(limit, 10) - 1, -1, -1)
+        ]
+
     async def place_order(self, req: OrderRequest) -> OrderResult:
         import asyncio
 
