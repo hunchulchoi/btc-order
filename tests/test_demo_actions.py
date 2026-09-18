@@ -191,6 +191,62 @@ def test_home_signals_auto_poll(client):
     assert 'hx-trigger="every 5s"' in body
 
 
+def test_cleanup_stale_open_orders(client, session):
+    """Stale live orders (e.g. old e2e leftovers) get cancelled, not left confusing."""
+    import time
+    from datetime import datetime, timedelta, timezone
+    client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    time.sleep(0.1)
+    for o in _orders(session):
+        o.created_at = datetime.now(timezone.utc) - timedelta(hours=2)
+    session.commit()
+    resp = client.post("/dashboard/demo/cleanup-orders")
+    assert resp.status_code == 200
+    assert "정리" in resp.text
+    for o in _orders(session):
+        assert o.status == "cancelled"
+
+
+def test_cleanup_keeps_fresh_orders(client, session):
+    import time
+    client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    time.sleep(0.1)
+    client.post("/dashboard/demo/cleanup-orders")
+    assert _orders(session)[0].status == "live"  # fresh order untouched
+
+
+def test_demo_reset_clears_data(client, session):
+    client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    resp = client.post("/dashboard/demo/reset")
+    assert resp.status_code == 200
+    assert "초기화" in resp.text
+    assert len(_signals(session)) == 0
+    assert len(_orders(session)) == 0
+
+
+def test_demo_actions_hidden_when_not_demo(client, monkeypatch):
+    monkeypatch.setattr(settings, "demo_trading", False)
+    body = client.get("/dashboard/orders").text
+    assert "데모 데이터 초기화" not in body
+    assert "오래된 주문 정리" not in body
+
+
+def test_demo_reset_blocked_when_not_demo(client, session, monkeypatch):
+    monkeypatch.setattr(settings, "demo_trading", False)
+    resp = client.post("/dashboard/demo/reset")
+    assert resp.status_code == 200
+    assert "데모" in resp.text
+
+
 def test_home_kpis_poll_partial(client):
     """Home KPI cards must swap in fresh numbers (hx-swap=none was a no-op)."""
     resp = client.get("/dashboard")

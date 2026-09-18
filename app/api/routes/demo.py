@@ -7,14 +7,16 @@ fragments with an OOB table swap so the page updates in place.
 """
 
 import uuid
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api.routes.dashboard import templates
-from app.db.models import Order, Signal
+from app.config import settings
+from app.db.models import Fill, Order, Signal, SignalStateEvent
 from app.db.session import get_session
 from app.schemas.signal import SignalIn
 from app.services.order_service import OPEN_STATUSES
@@ -25,6 +27,9 @@ router = APIRouter(default_response_class=HTMLResponse)
 # far-from-market defaults so demo orders never fill
 DEMO_DEFAULTS = {"inst_id": "BTC-USDT", "side": "buy", "ord_type": "limit",
                  "sz": "0.001", "px": "1"}
+
+# open orders older than this are considered stale leftovers, not live demos
+STALE_ORDER_MINUTES = 15
 
 
 def _recent_signals(session: Session):
@@ -141,4 +146,52 @@ async def demo_cancel_latest(request: Request, session: Session = Depends(get_se
     session.commit()
     return _toast(request, session, "ok",
                   f"모의 주문 취소 — {order.client_order_id[:12]}… → {order.status}",
+                  table="orders")
+
+
+@router.post("/dashboard/demo/cleanup-orders")
+async def demo_cleanup_orders(request: Request, session: Session = Depends(get_session)):
+    """Cancel stale open orders (e.g. old e2e leftovers) so first-time
+    visitors don't see confusing price-0 live rows."""
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=STALE_ORDER_MINUTES)
+    stale = session.execute(
+        select(Order)
+        .where(Order.status.in_(OPEN_STATUSES | {"unknown"}))
+        .where(Order.created_at < cutoff)
+    ).scalars().all()
+    if not stale:
+        return _toast(request, session, "info",
+                      "정리할 오래된 오픈 주문이 없습니다", table="orders")
+    adapters = getattr(request.app.state, "adapters", {})
+    done, failed = 0, []
+    for o in stale:
+        cancel = getattr(adapters.get(o.exchange), "cancel_order", None)
+        try:
+            result = await cancel(o.client_order_id, inst_id=o.inst_id) if cancel else None
+            o.status = result.status if result else "cancelled"
+            done += 1
+        except Exception as e:
+            failed.append(f"{o.client_order_id[:12]}…: {e}")
+    session.commit()
+    msg = f"오래된 오픈 주문 정리 — {done}건 취소"
+    if failed:
+        msg += f", {len(failed)}건 실패 ({'; '.join(failed)})"
+    return _toast(request, session, "ok" if not failed else "warn", msg,
+                  table="orders")
+
+
+@router.post("/dashboard/demo/reset")
+async def demo_reset(request: Request, session: Session = Depends(get_session)):
+    """Wipe demo signals/orders — demo mode only, keeps market snapshots."""
+    if not settings.demo_trading:
+        return _toast(request, session, "warn",
+                      "데모 모드에서만 사용할 수 있습니다", table="orders")
+    session.execute(delete(Fill))
+    session.execute(delete(Order))
+    session.execute(delete(SignalStateEvent))
+    session.execute(delete(Signal))
+    session.commit()
+    request.app.state.last_demo_signal_ids = []
+    return _toast(request, session, "ok",
+                  "데모 데이터 초기화 완료 — 신호·주문을 모두 삭제했습니다",
                   table="orders")
