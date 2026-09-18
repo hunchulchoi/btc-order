@@ -7,21 +7,18 @@ fragments with an OOB table swap so the page updates in place.
 """
 
 import uuid
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.routes.dashboard import templates
 from app.db.models import Order, Signal
 from app.db.session import get_session
 from app.schemas.signal import SignalIn
 from app.services.order_service import OPEN_STATUSES
 from app.services.signal_service import ingest_signal
-
-templates = Jinja2Templates(directory=Path(__file__).parent.parent.parent / "templates")
 
 router = APIRouter(default_response_class=HTMLResponse)
 

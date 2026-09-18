@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Request
@@ -27,7 +28,33 @@ def _snapshot_summary(s: Snapshot) -> str:
     return json.dumps(p, ensure_ascii=False, sort_keys=True)
 
 
+_QUOTE_CCYS = ("USDT", "USDC", "USD", "KRW")
+
+
+def _fmt_num(v) -> str:
+    """Decimal → plain readable string: no trailing zeros, no exponent form."""
+    if v is None:
+        return "—"
+    try:
+        s = format(Decimal(str(v)).normalize(), "f")
+    except (InvalidOperation, ValueError):
+        return str(v)
+    return s
+
+
+def _fmt_inst(v) -> str:
+    """Display symbols uniformly: Bitget's BTCUSDT → BTC-USDT."""
+    if not v or "-" in v:
+        return v or "—"
+    for q in _QUOTE_CCYS:
+        if v.endswith(q) and len(v) > len(q):
+            return f"{v[:-len(q)]}-{q}"
+    return v
+
+
 templates.env.filters["snap_summary"] = _snapshot_summary
+templates.env.filters["fmt_num"] = _fmt_num
+templates.env.filters["fmt_inst"] = _fmt_inst
 templates.env.globals["demo_mode"] = lambda: settings.demo_trading
 
 _CHART_COLORS = {"okx": "#3DDC97", "bitget": "#5BA8FF"}

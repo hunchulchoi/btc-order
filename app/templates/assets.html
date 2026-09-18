@@ -43,7 +43,7 @@
 <tr>
   <td>{{ s.exchange }}{% if s.payload and (s.payload.data or {}).demo %}<span class="badge">placeholder</span>{% endif %}</td>
   <td>{{ s.kind }}</td>
-  <td class="mono">{{ s.payload.instId if s.payload else "—" }}</td>
+  <td class="mono">{{ (s.payload.instId if s.payload else None) | fmt_inst }}</td>
   <td class="mono">{{ s | snap_summary }}</td>
   <td class="mono">{{ s.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
 </tr>

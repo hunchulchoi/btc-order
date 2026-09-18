@@ -3,6 +3,7 @@
 {% block nav_signals %}active{% endblock %}
 {% block content %}
 <h2>신호</h2>
+<p class="note legend">상태 — received: 접수 · accepted: 검증 통과 · routed: 거래소 전달 · done: 신호 처리 완료 · failed: 실패 · ignored_duplicate: 중복 무시</p>
 <div id="toasts"></div>
 <div class="demo-bar">
   <button class="cta" onclick="document.getElementById('demo-modal').showModal()">샘플 신호 보내기</button>

@@ -3,6 +3,7 @@
 {% block nav_orders %}active{% endblock %}
 {% block content %}
 <h2>주문</h2>
+<p class="note legend">상태 — created: 생성 · live: 주문 접수(미체결) · partially_filled: 부분 체결 · filled: 체결 완료 · cancelled: 취소 · failed: 실패 · unknown: 거래소 확인 필요</p>
 <div id="toasts"></div>
 <div class="demo-bar">
   <button class="cta ghost" hx-get="/dashboard/orders" hx-select="#orders-table" hx-target="#orders-table" hx-swap="outerHTML" hx-indicator="#orders-spin">새로고침</button>
@@ -10,5 +11,7 @@
   <button class="cta" hx-post="/dashboard/demo/cancel-latest" hx-target="#toasts" hx-swap="afterbegin">오픈 주문 취소</button>
   <span class="demo-tag">모의</span>
 </div>
+<div hx-get="/dashboard/orders" hx-trigger="every 5s" hx-select="#orders-table" hx-target="#orders-table" hx-swap="outerHTML">
 {% include "_orders_table.html" %}
+</div>
 {% endblock %}

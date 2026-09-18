@@ -148,6 +148,49 @@ def test_home_getting_started_guide(client):
     assert "주소만 열면 되고" in body
 
 
+def test_numbers_render_readable(client):
+    """Numeric(36,18) values must not leak trailing zeros / exponent form."""
+    client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    body = client.get("/dashboard/signals").text
+    assert "0.001000000000000000" not in body
+    assert "E-" not in body
+    assert "0.001" in body
+
+
+def test_state_legend_present(client):
+    signals = client.get("/dashboard/signals").text
+    orders = client.get("/dashboard/orders").text
+    assert "신호 처리 완료" in signals
+    assert "주문 접수" in orders
+    assert "취소" in orders
+
+
+def test_bitget_symbol_display_normalized(client):
+    """Bitget stores BTCUSDT but the UI must show the same BTC-USDT form."""
+    client.post("/dashboard/demo/signal", data={
+        "venue": "bitget", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    body = client.get("/dashboard/signals").text
+    assert "BTC-USDT" in body
+    assert "BTCUSDT" not in body
+
+
+def test_orders_table_auto_polls(client):
+    body = client.get("/dashboard/orders").text
+    assert 'hx-trigger="every 5s"' in body
+    assert 'hx-get="/dashboard/orders"' in body
+
+
+def test_home_signals_auto_poll(client):
+    body = client.get("/dashboard").text
+    assert 'hx-get="/dashboard"' in body
+    assert 'hx-trigger="every 5s"' in body
+
+
 def test_home_kpis_poll_partial(client):
     """Home KPI cards must swap in fresh numbers (hx-swap=none was a no-op)."""
     resp = client.get("/dashboard")
