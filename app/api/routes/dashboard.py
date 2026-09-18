@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Request
@@ -11,6 +12,21 @@ from app.db.session import get_session
 from app.services.order_service import OPEN_STATUSES
 
 templates = Jinja2Templates(directory=Path(__file__).parent.parent.parent / "templates")
+
+
+def _snapshot_summary(s: Snapshot) -> str:
+    p = s.payload or {}
+    if s.kind == "ticker":
+        d = p.get("data") or {}
+        parts = [f"last={d.get('last', '—')}"]
+        for k in ("bidPx", "askPx", "vol24h"):
+            if d.get(k) is not None:
+                parts.append(f"{k}={d[k]}")
+        return "  ".join(parts)
+    return json.dumps(p, ensure_ascii=False, sort_keys=True)
+
+
+templates.env.filters["snap_summary"] = _snapshot_summary
 
 router = APIRouter()
 html = APIRouter(default_response_class=HTMLResponse)

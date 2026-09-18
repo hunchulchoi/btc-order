@@ -101,6 +101,8 @@ def test_assets_page_lists_snapshot(client, session):
     resp = client.get("/dashboard/assets")
     assert resp.status_code == 200
     assert "BTC-USDT" in resp.text
+    assert "50000" in resp.text
+    assert '{"data":' not in resp.text  # summarized, not raw JSON dump
 
 
 def test_assets_page_auto_refreshes(client):
