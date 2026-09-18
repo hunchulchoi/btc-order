@@ -1,0 +1,7 @@
+<div class="cards" id="cards" hx-get="/dashboard/_cards" hx-trigger="every 5s" hx-swap="outerHTML">
+  <div class="card"><div class="label">신호 총계</div><div class="value mono">{{ summary.signals.total }}</div></div>
+  <div class="card"><div class="label">주문 총계</div><div class="value mono">{{ summary.orders.total }}</div></div>
+  <div class="card"><div class="label">오픈 주문</div><div class="value mono">{{ summary.orders.open }}</div></div>
+  <div class="card"><div class="label">실패</div><div class="value mono" style="color:var(--danger)">{{ summary.orders.failed }}</div></div>
+  <div class="card"><div class="label">오류 이벤트</div><div class="value mono" style="color:var(--warning)">{{ summary.errors }}</div></div>
+</div>

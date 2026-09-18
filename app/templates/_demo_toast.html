@@ -1,0 +1,3 @@
+<div class="toast {{ kind }} mono" role="status">{{ msg }}</div>
+{% if table == "signals" %}{% set oob = True %}{% include "_signals_table.html" %}{% endif %}
+{% if table == "orders" %}{% set oob = True %}{% include "_orders_table.html" %}{% endif %}

@@ -64,6 +64,24 @@ h2 { font-size: 14px; margin-bottom: 12px; }
 .banner { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; }
 .banner.warn { color: var(--warning); border: 1px solid var(--warning); background: rgba(245,197,66,0.08); }
 .status-line { color: var(--muted); font-size: 11px; margin-bottom: 10px; }
+.demo-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.demo-tag { color: var(--warning); border: 1px solid var(--warning); border-radius: 3px; padding: 1px 6px; font-size: 10px; }
+.cta { background: var(--accent); color: #0F1419; border: none; border-radius: 5px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.cta.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.cta:hover { filter: brightness(1.1); }
+.htmx-indicator { display: none; color: var(--muted); font-size: 11px; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
+.toast { padding: 8px 12px; border-radius: 5px; margin-bottom: 8px; font-size: 12px; border: 1px solid var(--border); background: var(--surface); }
+.toast.ok { border-color: var(--accent); color: var(--accent); }
+.toast.warn { border-color: var(--danger); color: var(--danger); }
+.toast.info { border-color: var(--info); color: var(--info); }
+dialog { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; min-width: 340px; }
+dialog::backdrop { background: rgba(0,0,0,0.6); }
+dialog h3 { font-size: 13px; margin: 0 0 12px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.form-grid label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: 11px; }
+.form-grid input, .form-grid select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 5px 8px; font-size: 12px; }
+.form-actions { display: flex; gap: 8px; margin-top: 14px; }
 .chart { margin-bottom: 12px; }
 .chart-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
 .chart-legend { margin-left: 14px; font-variant-numeric: tabular-nums; }

@@ -5,13 +5,7 @@
 <div class="banner warn">엔진 워밍업 중</div>
 {% endif %}
 <div class="status-line mono">엔진: {{ {"ok": "정상", "waking": "워밍업"}.get(engine_status, "다운") }} · v{{ app_version }}</div>
-<div class="cards" hx-get="/api/dashboard/summary" hx-trigger="every 5s" hx-swap="none">
-  <div class="card"><div class="label">신호 총계</div><div class="value mono">{{ summary.signals.total }}</div></div>
-  <div class="card"><div class="label">주문 총계</div><div class="value mono">{{ summary.orders.total }}</div></div>
-  <div class="card"><div class="label">오픈 주문</div><div class="value mono">{{ summary.orders.open }}</div></div>
-  <div class="card"><div class="label">실패</div><div class="value mono" style="color:var(--danger)">{{ summary.orders.failed }}</div></div>
-  <div class="card"><div class="label">오류 이벤트</div><div class="value mono" style="color:var(--warning)">{{ summary.errors }}</div></div>
-</div>
+{% include "_cards.html" %}
 <h2>최근 신호</h2>
 {% include "_signals_table.html" %}
 {% endblock %}

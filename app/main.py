@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse, RedirectResponse
 
-from app.api.routes import dashboard, signals
+from app.api.routes import dashboard, demo, signals
 from app.config import settings
 from app.db.session import engine as db_engine
 from app.engine.consumer import Engine
@@ -155,6 +155,7 @@ app.add_middleware(DashboardAuthMiddleware)
 app.include_router(signals.router)
 app.include_router(dashboard.router)
 app.include_router(dashboard.html)
+app.include_router(demo.router)
 
 
 @app.get("/")

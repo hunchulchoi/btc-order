@@ -1,0 +1,14 @@
+<table id="errors-table"{% if oob %} hx-swap-oob="true"{% endif %}>
+<thead><tr><th>코드</th><th>메시지</th><th>시각(UTC)</th></tr></thead>
+<tbody>
+{% for e in errors %}
+<tr>
+  <td class="mono"><span class="pill err">{{ e.code }}</span></td>
+  <td>{{ e.message }}</td>
+  <td class="mono">{{ e.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+</tr>
+{% else %}
+<tr><td colspan="3" class="empty">오류 없음</td></tr>
+{% endfor %}
+</tbody>
+</table>

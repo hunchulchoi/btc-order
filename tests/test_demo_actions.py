@@ -1,0 +1,131 @@
+"""Dashboard demo action buttons (Plane #20-24): sample signals, duplicate
+replay, refresh controls, open-order cancel — all demo-only, session auth."""
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.adapters.fake import FakeAdapter
+from app.config import settings
+from app.db.models import Order, Signal
+
+
+@pytest.fixture()
+def client(db_engine, monkeypatch):
+    import app.main as main_mod
+
+    monkeypatch.setattr(
+        main_mod, "build_market_adapters",
+        lambda: {"okx": FakeAdapter("okx"), "bitget": FakeAdapter("bitget")},
+    )
+    with TestClient(main_mod.app) as c:
+        c.headers["X-API-Secret"] = settings.api_shared_secret
+        yield c
+
+
+def _signals(session):
+    return session.execute(select(Signal)).scalars().all()
+
+
+def _orders(session):
+    return session.execute(select(Order)).scalars().all()
+
+
+def test_demo_endpoints_require_auth(client, session):
+    anon = TestClient(client.app)
+    resp = anon.post("/dashboard/demo/signal", data={"venue": "okx"})
+    assert resp.status_code == 401
+
+
+def test_sample_signal_creates_signal_and_toast(client, session):
+    resp = client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    assert resp.status_code == 200
+    assert "모의" in resp.text
+    sigs = _signals(session)
+    assert len(sigs) == 1
+    assert sigs[0].signal_id.startswith("demo-")
+    assert sigs[0].exchange == "okx"
+    # signals table refreshed out-of-band so the row appears without reload
+    assert "hx-swap-oob" in resp.text
+
+
+def test_sample_signal_both_venues(client, session):
+    resp = client.post("/dashboard/demo/signal", data={
+        "venue": "both", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    assert resp.status_code == 200
+    sigs = _signals(session)
+    assert {s.exchange for s in sigs} == {"okx", "bitget"}
+    assert len({s.signal_id for s in sigs}) == 2  # distinct ids per venue
+    assert "okx" in resp.text and "bitget" in resp.text
+
+
+def test_duplicate_replays_last_signal_id(client, session):
+    client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    resp = client.post("/dashboard/demo/duplicate")
+    assert resp.status_code == 200
+    assert "중복 무시" in resp.text
+    assert len(_signals(session)) == 1  # no second row
+    assert len(_orders(session)) == 1  # no second order
+
+
+def test_duplicate_without_prior_sample(client):
+    resp = client.post("/dashboard/demo/duplicate")
+    assert resp.status_code == 200
+    assert "없" in resp.text  # nothing-to-replay toast
+
+
+def test_cancel_latest_open_order(client, session):
+    client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    import time
+    time.sleep(0.1)  # let the engine worker place the order
+    resp = client.post("/dashboard/demo/cancel-latest")
+    assert resp.status_code == 200
+    orders = _orders(session)
+    if orders:  # FakeAdapter places instantly
+        assert orders[0].status == "cancelled"
+    assert "취소" in resp.text
+
+
+def test_cancel_with_no_open_orders(client):
+    resp = client.post("/dashboard/demo/cancel-latest")
+    assert resp.status_code == 200
+    assert "없" in resp.text
+
+
+def test_signals_page_has_demo_buttons(client):
+    resp = client.get("/dashboard/signals")
+    assert "샘플 신호 보내기" in resp.text
+    assert "동시 샘플" in resp.text
+    assert "중복 신호 테스트" in resp.text
+    assert "모의" in resp.text
+
+
+def test_orders_page_has_refresh_and_cancel(client):
+    resp = client.get("/dashboard/orders")
+    assert "새로고침" in resp.text
+    assert "오픈 주문 취소" in resp.text
+
+
+def test_errors_page_has_refresh_button(client):
+    resp = client.get("/dashboard/errors")
+    assert "새로고침" in resp.text
+
+
+def test_home_kpis_poll_partial(client):
+    """Home KPI cards must swap in fresh numbers (hx-swap=none was a no-op)."""
+    resp = client.get("/dashboard")
+    assert 'hx-get="/dashboard/_cards"' in resp.text
+    cards = client.get("/dashboard/_cards")
+    assert cards.status_code == 200
+    assert "신호 총계" in cards.text

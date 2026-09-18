@@ -182,4 +182,4 @@ def test_signals_refresh_targets_table(client):
     """signals page uses the same outerHTML refresh pattern and must name
     the table as swap target or polling dies after the first swap."""
     resp = client.get("/dashboard/signals")
-    assert 'hx-target="table"' in resp.text
+    assert 'hx-target="#signals-table"' in resp.text

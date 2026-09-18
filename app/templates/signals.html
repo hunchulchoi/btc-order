@@ -3,7 +3,38 @@
 {% block nav_signals %}active{% endblock %}
 {% block content %}
 <h2>신호</h2>
-<div hx-get="/dashboard/signals" hx-trigger="every 5s" hx-select="table" hx-target="table" hx-swap="outerHTML">
+<div id="toasts"></div>
+<div class="demo-bar">
+  <button class="cta" onclick="document.getElementById('demo-modal').showModal()">샘플 신호 보내기</button>
+  <button class="cta" hx-post="/dashboard/demo/signal" hx-vals='{"venue":"both"}' hx-target="#toasts" hx-swap="afterbegin">OKX+Bitget 동시 샘플</button>
+  <button class="cta ghost" hx-post="/dashboard/demo/duplicate" hx-target="#toasts" hx-swap="afterbegin">중복 신호 테스트</button>
+  <span class="demo-tag">모의</span>
+</div>
+<dialog id="demo-modal">
+  <form method="dialog" hx-post="/dashboard/demo/signal" hx-target="#toasts" hx-swap="afterbegin" hx-on::after-request="this.closest('dialog').close()">
+    <h3>샘플 신호 보내기 (모의)</h3>
+    <div class="form-grid">
+      <label>거래소
+        <select name="venue"><option value="okx">okx</option><option value="bitget">bitget</option></select>
+      </label>
+      <label>종목 <input name="inst_id" value="BTC-USDT"></label>
+      <label>방향
+        <select name="side"><option value="buy">buy</option><option value="sell">sell</option></select>
+      </label>
+      <label>유형
+        <select name="ord_type"><option value="limit">limit</option><option value="market">market</option></select>
+      </label>
+      <label>수량 <input name="sz" value="0.001"></label>
+      <label>가격 <input name="px" value="1"></label>
+    </div>
+    <p class="note">signal_id는 자동 생성됩니다. 시세와 먼 가격·소량이라 체결되지 않습니다.</p>
+    <div class="form-actions">
+      <button type="submit" class="cta">전송 (모의)</button>
+      <button type="button" class="cta ghost" onclick="this.closest('dialog').close()">닫기</button>
+    </div>
+  </form>
+</dialog>
+<div hx-get="/dashboard/signals" hx-trigger="every 5s" hx-select="#signals-table" hx-target="#signals-table" hx-swap="outerHTML">
 {% include "_signals_table.html" %}
 </div>
 {% endblock %}

@@ -111,6 +111,12 @@ def home(request: Request, session: Session = Depends(get_session)):
     })
 
 
+@html.get("/dashboard/_cards")
+def cards_partial(request: Request, session: Session = Depends(get_session)):
+    return templates.TemplateResponse(request, "_cards.html",
+                                      {"summary": _summary(session)})
+
+
 @html.get("/dashboard/signals")
 def signals_page(request: Request, session: Session = Depends(get_session)):
     signals = session.execute(

@@ -70,6 +70,15 @@ DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/
   - 인증: `X-API-Secret` 헤더 또는 `?secret=` (httponly 쿠키 발급 후 시크릿 없는 클린 URL로 303 리다이렉트; `/api/dashboard*`는 200 응답에 쿠키 동봉)
 - `GET /healthz` — 헬스체크 (Traefik/Sablier/도커 헬스체크 연동)
 
+### 대시보드 데모 버튼 (모의 전용)
+
+발표/시연용 버튼 — 대시보드 세션 쿠키 인증을 그대로 사용하며 `POST /dashboard/demo/*`로 동작합니다. 응답은 토스트 + 테이블 OOB 갱신(페이지 이동 없음).
+
+- `/dashboard/signals`: **샘플 신호 보내기**(모달: 거래소/종목/방향/유형/수량/가격, signal_id `demo-<uuid>` 자동생성, 기본값 OKX·BTC-USDT·limit buy·0.001·px=1 시세 이탈가), **OKX+Bitget 동시 샘플**(venue별 개별 signal_id, 부분 실패 시 거래소명 표시), **중복 신호 테스트**(직전 signal_id 재전송 → `ignored_duplicate` 토스트)
+- `/dashboard/orders`: **새로고침**(테이블 부분갱신 + 로딩 표시), **오픈 주문 취소**(최신 오픈 주문을 어댑터 cancel_order로 취소 → cancelled; 어댑터 미지원/오픈 주문 없음 시 사유 토스트)
+- `/dashboard/errors`: **새로고침**
+- 홈: 엔진 상태(`정상/워밍업`) + 버전 텍스트 표시, 엔진 미기동 시 `엔진 워밍업 중` 배너, KPI 카드 `/dashboard/_cards` 부분갱신(5초), DEMO/LIVE 배지는 `DEMO_TRADING` 반영
+
 ### 시세 스냅샷 수집
 
 - 앱 기동 시 백그라운드 태스크(`snapshot_loop`)가 `SNAPSHOT_INTERVAL_SEC`(기본 60초)마다 설정된 모든 거래소 어댑터의 `get_ticker(instId)`를 호출해 `snapshots` 테이블에 `kind="ticker"`로 적재합니다.
