@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.db.models import ErrorEvent, Order, Signal, Snapshot
+from app.db.models import ErrorEvent, Order, Signal, SignalStateEvent, Snapshot
 from app.db.session import get_session
 from app.services.order_service import OPEN_STATUSES
 
@@ -147,6 +147,42 @@ async def api_candles(request: Request, exchange: str = "okx",
          "volume": str(r["vol"]) if r.get("vol") is not None else None}
         for r in rows
     ]
+
+
+_SIGNAL_EVENT_MSG = {
+    "done": "신호 처리 완료", "ignored_duplicate": "중복 무시",
+    "failed": "신호 실패", "routed": "거래소 전달", "accepted": "검증 통과",
+}
+_ORDER_EVENT_MSG = {
+    "live": "주문 접수(미체결)", "cancelled": "주문 취소", "filled": "체결 완료",
+    "partially_filled": "부분 체결", "failed": "주문 실패",
+}
+
+
+@router.get("/api/dashboard/events")
+def api_events(session: Session = Depends(get_session), limit: int = 20):
+    """Small event feed for browser notifications (demo self-serve)."""
+    sse = session.execute(
+        select(SignalStateEvent)
+        .order_by(SignalStateEvent.created_at.desc()).limit(limit)
+    ).scalars().all()
+    orders = session.execute(
+        select(Order).order_by(Order.updated_at.desc()).limit(limit)
+    ).scalars().all()
+    events = [
+        {"id": f"sig-{e.id}", "kind": "signal",
+         "msg": _SIGNAL_EVENT_MSG.get(e.to_state, e.to_state),
+         "ts": e.created_at.isoformat()}
+        for e in sse
+    ]
+    events += [
+        {"id": f"ord-{o.id}-{o.status}", "kind": "order",
+         "msg": f"{_ORDER_EVENT_MSG[o.status]} — {o.exchange} {o.inst_id}",
+         "ts": o.updated_at.isoformat()}
+        for o in orders if o.status in _ORDER_EVENT_MSG
+    ]
+    events.sort(key=lambda e: e["ts"], reverse=True)
+    return events[:limit]
 
 
 @html.get("/dashboard")

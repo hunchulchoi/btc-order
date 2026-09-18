@@ -247,6 +247,35 @@ def test_demo_reset_blocked_when_not_demo(client, session, monkeypatch):
     assert "데모" in resp.text
 
 
+def test_events_endpoint_returns_demo_events(client, session):
+    """Issue #36: browser notifications poll a small event feed."""
+    client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    import time
+    time.sleep(0.2)  # engine worker: routed → done, order → live
+    resp = client.get("/api/dashboard/events")
+    assert resp.status_code == 200
+    events = resp.json()
+    kinds = {e["kind"] for e in events}
+    assert "signal" in kinds
+    assert "order" in kinds
+    for e in events:
+        assert e["id"] and e["msg"] and e["ts"]
+
+
+def test_events_endpoint_requires_auth(client):
+    anon = TestClient(client.app)
+    assert anon.get("/api/dashboard/events").status_code == 401
+
+
+def test_notify_toggle_on_pages(client):
+    body = client.get("/dashboard").text
+    assert "알림" in body
+    assert "Notification" in body  # standard Notification API JS
+
+
 def test_home_kpis_poll_partial(client):
     """Home KPI cards must swap in fresh numbers (hx-swap=none was a no-op)."""
     resp = client.get("/dashboard")

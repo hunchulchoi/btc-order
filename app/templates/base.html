@@ -113,7 +113,89 @@ dialog h3 { font-size: 13px; margin: 0 0 12px; }
     <a href="/dashboard/assets" class="{% block nav_assets %}{% endblock %}">시세</a>
     <a href="/dashboard/errors" class="{% block nav_errors %}{% endblock %}">오류</a>
   </nav>
+  <span id="notify-bar">
+    <button id="notify-toggle" class="chip" type="button">브라우저 알림 OFF</button>
+    <button id="notify-always" class="chip" type="button" hidden>탭 숨김 시만</button>
+    <span id="notify-tip" class="note" hidden></span>
+  </span>
 </header>
 <main>{% block content %}{% endblock %}</main>
+<script>
+(function () {
+  const toggle = document.getElementById('notify-toggle');
+  const always = document.getElementById('notify-always');
+  const tip = document.getElementById('notify-tip');
+  if (!('Notification' in window)) { toggle.hidden = true; return; }
+  const LS_ON = 'demo-notify', LS_ALWAYS = 'demo-notify-always';
+  const seen = new Set();
+  let engineWasDown = false, primed = false;
+
+  function on() { return localStorage.getItem(LS_ON) === '1'; }
+  function alwaysOn() { return localStorage.getItem(LS_ALWAYS) === '1'; }
+  function render() {
+    toggle.textContent = on() ? '브라우저 알림 ON' : '브라우저 알림 OFF';
+    toggle.classList.toggle('active', on());
+    always.hidden = !on();
+    always.textContent = alwaysOn() ? '항상 알림' : '탭 숨김 시만';
+    always.classList.toggle('active', alwaysOn());
+    if (Notification.permission === 'denied') {
+      tip.hidden = false;
+      tip.textContent = '브라우저 알림이 차단됨 — 주소 표시줄 아이콘에서 허용해 주세요';
+    }
+  }
+  toggle.addEventListener('click', async () => {
+    if (!on()) {
+      if (Notification.permission === 'default') {
+        if (!confirm('데모 이벤트를 브라우저 알림으로 받으시겠습니까?')) return;
+        await Notification.requestPermission();
+      }
+      if (Notification.permission === 'granted') localStorage.setItem(LS_ON, '1');
+    } else {
+      localStorage.setItem(LS_ON, '0');
+    }
+    render();
+  });
+  always.addEventListener('click', () => {
+    localStorage.setItem(LS_ALWAYS, alwaysOn() ? '0' : '1');
+    render();
+  });
+  function notify(title, body, tag) {
+    if (!on() || Notification.permission !== 'granted') return;
+    if (!alwaysOn() && !document.hidden) return;
+    try { new Notification(`[DEMO] ${title}`, {body, tag, requireInteraction: false}); }
+    catch (e) { /* some browsers need a service worker registration; demo ignores */ }
+  }
+  async function poll() {
+    try {
+      const r = await fetch('/api/dashboard/events');
+      if (!r.ok) throw new Error(String(r.status));
+      const events = await r.json();
+      if (engineWasDown) {
+        engineWasDown = false;
+        notify('엔진 복구', '대시보드 이벤트 피드가 다시 응답합니다', 'engine-up');
+      }
+      if (!primed) {  // don't replay old events on first load
+        events.forEach(e => seen.add(e.id));
+        primed = true;
+        return;
+      }
+      for (const e of events.slice().reverse()) {
+        if (seen.has(e.id)) continue;
+        seen.add(e.id);
+        if (seen.size > 200) seen.delete(seen.values().next().value);
+        notify(e.kind === 'order' ? '주문' : '신호', e.msg, e.id);
+      }
+    } catch (e) {
+      if (!engineWasDown) {
+        engineWasDown = true;
+        notify('엔진 다운?', '이벤트 피드 응답 없음 — 서버 상태를 확인하세요', 'engine-down');
+      }
+    }
+  }
+  render();
+  poll();
+  setInterval(poll, 5000);
+})();
+</script>
 </body>
 </html>
