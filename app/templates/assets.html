@@ -9,10 +9,28 @@
 <div class="card chart">
   <div class="chart-head">
     <span class="mono">{{ c.label }}</span>
-    <span class="mono" style="color:{{ c.color }}">{{ c.last }}</span>
+    <span>
+    {% for s in c.series %}
+      <span class="mono chart-legend" style="color:{{ s.color }}">{{ s.exchange }} {{ s.last }}</span>
+    {% endfor %}
+    </span>
   </div>
   <svg class="spark" viewBox="0 0 {{ c.w }} {{ c.h }}" preserveAspectRatio="none">
-    <polyline points="{{ c.points }}" fill="none" stroke="{{ c.color }}" stroke-width="1.5"/>
+    <defs>
+    {% for s in c.series %}
+      <linearGradient id="g-{{ c.label }}-{{ s.exchange }}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="{{ s.color }}" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="{{ s.color }}" stop-opacity="0"/>
+      </linearGradient>
+    {% endfor %}
+    </defs>
+    {% for gy in c.grid %}
+    <line class="gridline" x1="0" x2="{{ c.w }}" y1="{{ '%.1f'|format(gy) }}" y2="{{ '%.1f'|format(gy) }}"/>
+    {% endfor %}
+    {% for s in c.series %}
+    <polygon points="{{ s.area }}" fill="url(#g-{{ c.label }}-{{ s.exchange }})"/>
+    <polyline points="{{ s.points }}" fill="none" stroke="{{ s.color }}" stroke-width="2"/>
+    {% endfor %}
   </svg>
   <div class="chart-range"><span>{{ c.lo }}</span><span>{{ c.hi }}</span></div>
 </div>

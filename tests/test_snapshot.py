@@ -127,12 +127,19 @@ def test_assets_page_shows_ticker_chart(client, session):
             exchange="okx", kind="ticker",
             payload={"instId": "BTC-USDT", "data": {"last": "50000"}},
         ))
+        session.add(Snapshot(
+            exchange="bitget", kind="ticker",
+            payload={"instId": "BTC-USDT", "data": {"last": "49900"}},
+        ))
     session.commit()
     resp = client.get("/dashboard/assets")
     assert resp.status_code == 200
     assert "<svg" in resp.text
-    assert "<polyline" in resp.text
-    assert "okx BTC-USDT" in resp.text
+    # both exchange lines overlaid on ONE chart per instrument
+    assert resp.text.count('class="card chart"') == 1
+    assert resp.text.count("<polyline") >= 2
+    assert "<polygon" in resp.text  # gradient area fill under the line
+    assert "okx" in resp.text and "bitget" in resp.text
 
 
 def test_market_adapters_are_real_without_keys(monkeypatch):

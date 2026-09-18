@@ -31,9 +31,10 @@ templates.env.filters["snap_summary"] = _snapshot_summary
 _CHART_COLORS = {"okx": "#3DDC97", "bitget": "#5BA8FF"}
 
 
-def _ticker_charts(snapshots, width=600, height=80, pad=6, max_pts=120):
-    """Group ticker snapshots into per-(exchange, instId) SVG sparklines."""
-    series: dict[tuple[str, str], list[float]] = {}
+def _ticker_charts(snapshots, width=900, height=220, pad=10, max_pts=120):
+    """Group ticker snapshots into one chart per instId, exchange lines
+    overlaid on a shared y-scale with a gradient area fill."""
+    grouped: dict[str, dict[str, list[float]]] = {}
     for s in snapshots:
         p = s.payload or {}
         last = (p.get("data") or {}).get("last")
@@ -41,23 +42,31 @@ def _ticker_charts(snapshots, width=600, height=80, pad=6, max_pts=120):
             v = float(last)
         except (TypeError, ValueError):
             continue
-        series.setdefault((s.exchange, p.get("instId", "?")), []).append(v)
+        grouped.setdefault(p.get("instId", "?"), {}).setdefault(s.exchange, []).append(v)
     charts = []
-    for (exchange, inst_id), vals in sorted(series.items()):
-        vals = vals[:max_pts][::-1]  # chronological
-        lo, hi = min(vals), max(vals)
+    for inst_id, by_ex in sorted(grouped.items()):
+        all_vals = [v for vals in by_ex.values() for v in vals[:max_pts]]
+        lo, hi = min(all_vals), max(all_vals)
         span = (hi - lo) or 1.0
-        n = len(vals)
-        pts = " ".join(
-            f"{pad + i * (width - 2 * pad) / max(n - 1, 1):.1f},"
-            f"{height - pad - (v - lo) / span * (height - 2 * pad):.1f}"
-            for i, v in enumerate(vals)
-        )
+
+        def y(v):
+            return height - pad - (v - lo) / span * (height - 2 * pad)
+
+        series = []
+        for ex, vals in sorted(by_ex.items()):
+            vals = vals[:max_pts][::-1]  # chronological
+            n = len(vals)
+            xs = [pad + i * (width - 2 * pad) / max(n - 1, 1) for i in range(n)]
+            line = " ".join(f"{x:.1f},{y(v):.1f}" for x, v in zip(xs, vals))
+            series.append({
+                "exchange": ex, "color": _CHART_COLORS.get(ex, "#8B9BB0"),
+                "last": vals[-1], "points": line,
+                "area": f"{xs[0]:.1f},{height} {line} {xs[-1]:.1f},{height}",
+            })
         charts.append({
-            "label": f"{exchange} {inst_id}", "points": pts,
-            "color": _CHART_COLORS.get(exchange, "#8B9BB0"),
-            "last": vals[-1], "lo": lo, "hi": hi,
-            "w": width, "h": height,
+            "label": inst_id, "lo": lo, "hi": hi, "w": width, "h": height,
+            "grid": [pad + i * (height - 2 * pad) / 4 for i in range(5)],
+            "series": series,
         })
     return charts
 
