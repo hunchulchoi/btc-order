@@ -35,6 +35,22 @@ async def test_ticker_parse():
     await adapter.close()
 
 
+async def test_ticker_normalizes_dashed_inst_id():
+    """SNAPSHOT_INST_IDS uses OKX-style 'BTC-USDT'; Bitget spot needs 'BTCUSDT'."""
+    def handler(request):
+        assert request.url.params["symbol"] == "BTCUSDT"
+        return httpx.Response(200, json={
+            "code": "00000",
+            "data": [{"symbol": "BTCUSDT", "lastPr": "51234.5", "bidPr": "51230",
+                      "askPr": "51240", "baseVolume": "123.4", "ts": "1700000000000"}],
+        })
+
+    adapter = make_adapter(handler)
+    t = await adapter.get_ticker("BTC-USDT")
+    assert t["last"] == Decimal("51234.5")
+    await adapter.close()
+
+
 async def test_place_order_request_and_headers():
     captured = {}
 

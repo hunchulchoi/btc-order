@@ -98,8 +98,9 @@ class BitgetAdapter:
         return payload
 
     async def get_ticker(self, inst_id: str) -> dict:
+        # Bitget spot symbols have no separator: BTC-USDT -> BTCUSDT
         payload = await self._public_get(
-            "/api/v2/spot/market/tickers", {"symbol": inst_id}
+            "/api/v2/spot/market/tickers", {"symbol": inst_id.replace("-", "")}
         )
         d = payload["data"][0]
         return {
