@@ -82,7 +82,10 @@ DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/
 ## QA 및 테스트
 
 ```bash
-DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/btc-order" uv run pytest
+# 테스트 픽스처는 public 스키마를 DROP 하므로 반드시 전용 테스트 DB 사용
+# (conftest 가드: DB명에 "test"가 없으면 실행 거부)
+#   docker exec postgres psql -U postgres -c "CREATE DATABASE btc_order_test OWNER \"btc-order\""
+DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/btc_order_test" uv run pytest
 # Traefik 엔드포인트 헬스체크
 curl -k https://btc-order.devfor.link/healthz
 ```
