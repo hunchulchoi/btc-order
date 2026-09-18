@@ -55,36 +55,46 @@ def build_adapters() -> dict:
 DASHBOARD_COOKIE = "dashboard_auth"
 
 
+def _set_dashboard_cookie(request: Request, response, secret: str):
+    is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    response.set_cookie(DASHBOARD_COOKIE, secret, httponly=True,
+                        samesite="lax", secure=is_https)
+
+
 class DashboardAuthMiddleware(BaseHTTPMiddleware):
     """Protect /dashboard* and /api/dashboard*: X-API-Secret header, auth cookie,
-    or ?secret= (sets httponly cookie for subsequent HTMX polls)."""
+    or ?secret=. On HTML paths a successful ?secret= auth issues the httponly
+    cookie via a clean-URL redirect so the secret never stays in the address
+    bar or Referer; JSON API paths keep the cookie on the 200 response."""
 
     async def dispatch(self, request: Request, call_next):
         path = request.url.path
-        if path.startswith("/dashboard") or path.startswith("/api/dashboard"):
-            secret = settings.api_shared_secret
-            via_query = False
-            ok = False
-            for cand in (
-                request.headers.get("x-api-secret", ""),
-                request.cookies.get(DASHBOARD_COOKIE, ""),
-            ):
-                if cand and hmac.compare_digest(cand, secret):
-                    ok = True
-            if not ok:
-                cand = request.query_params.get("secret", "")
-                if cand and hmac.compare_digest(cand, secret):
-                    ok = True
-                    via_query = True
-            if not ok:
-                return JSONResponse({"detail": {"code": "unauthorized"}}, status_code=401)
-            response = await call_next(request)
-            if via_query:
-                is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
-                response.set_cookie(DASHBOARD_COOKIE, secret, httponly=True,
-                                    samesite="lax", secure=is_https)
+        if not (path.startswith("/dashboard") or path.startswith("/api/dashboard")):
+            return await call_next(request)
+        secret = settings.api_shared_secret
+        via_query = False
+        ok = False
+        for cand in (
+            request.headers.get("x-api-secret", ""),
+            request.cookies.get(DASHBOARD_COOKIE, ""),
+        ):
+            if cand and hmac.compare_digest(cand, secret):
+                ok = True
+        if not ok:
+            cand = request.query_params.get("secret", "")
+            if cand and hmac.compare_digest(cand, secret):
+                ok = True
+                via_query = True
+        if not ok:
+            return JSONResponse({"detail": {"code": "unauthorized"}}, status_code=401)
+        if path.startswith("/dashboard") and "secret" in request.query_params:
+            response = RedirectResponse(request.url.path, status_code=303)
+            _set_dashboard_cookie(request, response, secret)
             return response
-        return await call_next(request)
+        response = await call_next(request)
+        if via_query:
+            _set_dashboard_cookie(request, response, secret)
+        return response
 
 
 class RequestIDMiddleware(BaseHTTPMiddleware):
@@ -122,12 +132,10 @@ app.include_router(dashboard.html)
 
 @app.get("/")
 def root(request: Request):
-    response = RedirectResponse("/dashboard")
+    response = RedirectResponse("/dashboard", status_code=303)
     cand = request.query_params.get("secret", "")
     if cand and hmac.compare_digest(cand, settings.api_shared_secret):
-        is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
-        response.set_cookie(DASHBOARD_COOKIE, settings.api_shared_secret,
-                            httponly=True, samesite="lax", secure=is_https)
+        _set_dashboard_cookie(request, response, settings.api_shared_secret)
     return response
 
 
