@@ -17,10 +17,17 @@ VALID_SIGNAL = {
 
 
 @pytest.fixture()
-def client(db_engine):
-    from app.main import app
+def client(db_engine, monkeypatch):
+    import app.main as main_mod
+    from app.adapters.fake import FakeAdapter
 
-    with TestClient(app) as c:
+    # keep tests hermetic — the lifespan collector would otherwise hit the
+    # real public ticker endpoints on startup
+    monkeypatch.setattr(
+        main_mod, "build_market_adapters",
+        lambda: {"okx": FakeAdapter("okx"), "bitget": FakeAdapter("bitget")},
+    )
+    with TestClient(main_mod.app) as c:
         yield c
 
 

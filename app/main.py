@@ -55,6 +55,18 @@ def build_adapters() -> dict:
     return adapters
 
 
+def build_market_adapters() -> dict:
+    """Public market-data adapters — ticker endpoints need no API keys,
+    so snapshots use real exchange data even in demo order mode."""
+    from app.adapters.bitget import BitgetAdapter
+    from app.adapters.okx import OkxAdapter
+
+    return {
+        "okx": OkxAdapter(demo=settings.demo_trading),
+        "bitget": BitgetAdapter(demo=settings.demo_trading),
+    }
+
+
 DASHBOARD_COOKIE = "dashboard_auth"
 
 
@@ -115,8 +127,9 @@ async def lifespan(app: FastAPI):
     notifier = build_notifier(settings)
     eng = Engine(sf, adapters, notifier=notifier)
     await eng.start()
+    md_adapters = build_market_adapters()
     snap_task = asyncio.create_task(snapshot_loop(
-        sf, adapters, settings.snapshot_inst_id_list,
+        sf, md_adapters, settings.snapshot_inst_id_list,
         interval=settings.snapshot_interval_sec,
     ))
     app.state.engine = eng
@@ -126,6 +139,10 @@ async def lifespan(app: FastAPI):
     with contextlib.suppress(asyncio.CancelledError):
         await snap_task
     await eng.stop()
+    for a in md_adapters.values():
+        close = getattr(a, "close", None)
+        if close:
+            await close()
     for ch in getattr(notifier, "_channels", []):
         close = getattr(ch, "close", None)
         if close:

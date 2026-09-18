@@ -11,10 +11,16 @@ from app.services.snapshot import collect_tickers, snapshot_loop
 
 
 @pytest.fixture()
-def client(db_engine):
-    from app.main import app
+def client(db_engine, monkeypatch):
+    import app.main as main_mod
 
-    with TestClient(app) as c:
+    # keep tests hermetic — the lifespan collector would otherwise hit the
+    # real public ticker endpoints on startup
+    monkeypatch.setattr(
+        main_mod, "build_market_adapters",
+        lambda: {"okx": FakeAdapter("okx"), "bitget": FakeAdapter("bitget")},
+    )
+    with TestClient(main_mod.app) as c:
         c.headers["X-API-Secret"] = settings.api_shared_secret
         yield c
 
@@ -112,6 +118,21 @@ def test_assets_page_auto_refreshes(client):
     # hx-swap=outerHTML replaces the *target*; without an explicit target
     # the wrapper div itself is replaced and polling stops after one swap.
     assert 'hx-target="table"' in resp.text
+
+
+def test_market_adapters_are_real_without_keys(monkeypatch):
+    """Ticker endpoints are public — the collector must use the real
+    exchange adapters even when no API keys are configured (demo order
+    mode still falls back to FakeAdapter for orders only)."""
+    from app.adapters.bitget import BitgetAdapter
+    from app.adapters.okx import OkxAdapter
+    from app.main import build_market_adapters
+
+    monkeypatch.setattr(settings, "okx_api_key", "")
+    monkeypatch.setattr(settings, "bitget_api_key", "")
+    adapters = build_market_adapters()
+    assert isinstance(adapters["okx"], OkxAdapter)
+    assert isinstance(adapters["bitget"], BitgetAdapter)
 
 
 def test_signals_refresh_targets_table(client):
