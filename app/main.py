@@ -88,20 +88,25 @@ class DashboardAuthMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if not (path.startswith("/dashboard") or path.startswith("/api/dashboard")):
             return await call_next(request)
-        secret = settings.api_shared_secret
+        # either the trade secret or the read-only view secret opens the
+        # dashboard; only api_shared_secret can POST /signals (deps.verify_secret)
+        secrets = {settings.api_shared_secret, settings.view_secret}
+        def allowed(cand: str) -> bool:
+            return bool(cand) and any(hmac.compare_digest(cand, s) for s in secrets)
+
+        presented = ""
         via_query = False
         ok = False
         for cand in (
             request.headers.get("x-api-secret", ""),
             request.cookies.get(DASHBOARD_COOKIE, ""),
         ):
-            if cand and hmac.compare_digest(cand, secret):
-                ok = True
+            if allowed(cand):
+                presented, ok = cand, True
         if not ok:
             cand = request.query_params.get("secret", "")
-            if cand and hmac.compare_digest(cand, secret):
-                ok = True
-                via_query = True
+            if allowed(cand):
+                presented, via_query, ok = cand, True, True
         if not ok:
             if path.startswith("/api/"):
                 return JSONResponse({"detail": {"code": "unauthorized"}},
@@ -111,11 +116,11 @@ class DashboardAuthMiddleware(BaseHTTPMiddleware):
             return HTMLResponse(body, status_code=401)
         if path.startswith("/dashboard") and "secret" in request.query_params:
             response = RedirectResponse(request.url.path, status_code=303)
-            _set_dashboard_cookie(request, response, secret)
+            _set_dashboard_cookie(request, response, presented)
             return response
         response = await call_next(request)
         if via_query:
-            _set_dashboard_cookie(request, response, secret)
+            _set_dashboard_cookie(request, response, presented)
         return response
 
 
@@ -158,7 +163,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="btc-order", lifespan=lifespan,
-              docs_url=None, redoc_url=None)  # dev tooling hidden (#31)
+              docs_url=None, redoc_url=None, openapi_url=None)  # dev tooling hidden (#31/#38)
 app.add_middleware(RequestIDMiddleware)
 app.add_middleware(DashboardAuthMiddleware)
 app.include_router(signals.router)
@@ -171,8 +176,9 @@ app.include_router(demo.router)
 def root(request: Request):
     response = RedirectResponse("/dashboard", status_code=303)
     cand = request.query_params.get("secret", "")
-    if cand and hmac.compare_digest(cand, settings.api_shared_secret):
-        _set_dashboard_cookie(request, response, settings.api_shared_secret)
+    if cand and any(hmac.compare_digest(cand, s)
+                    for s in {settings.api_shared_secret, settings.view_secret}):
+        _set_dashboard_cookie(request, response, cand)
     return response
 
 

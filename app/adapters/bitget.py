@@ -107,12 +107,12 @@ class BitgetAdapter:
              "granularity": self._GRANULARITY.get(bar, bar),
              "limit": str(limit)},
         )
-        rows = payload["data"]  # newest first: [ts,o,h,l,c,baseVol,quoteVol]
+        rows = payload["data"]  # oldest first: [ts,o,h,l,c,baseVol,quoteVol]
         return [
             {"ts": int(r[0]), "o": Decimal(r[1]), "h": Decimal(r[2]),
              "l": Decimal(r[3]), "c": Decimal(r[4]),
              "vol": Decimal(r[5]) if r[5] else None}
-            for r in reversed(rows)
+            for r in sorted(rows, key=lambda r: int(r[0]))
         ]
 
     async def get_ticker(self, inst_id: str) -> dict:

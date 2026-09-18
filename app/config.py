@@ -7,6 +7,13 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://btc-order:btc-order@localhost:5432/btc-order"
     api_shared_secret: str = "dev-secret"
+    # read-only dashboard secret; empty = fall back to api_shared_secret.
+    # Set a different value in deployments so shared view links can't trade.
+    dashboard_secret: str = ""
+
+    @property
+    def view_secret(self) -> str:
+        return self.dashboard_secret or self.api_shared_secret
 
     @field_validator("database_url", mode="before")
     @classmethod

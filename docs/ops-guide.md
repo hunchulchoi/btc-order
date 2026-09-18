@@ -82,7 +82,8 @@ DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/
 - 자동 갱신: 신호·주문 테이블은 TanStack Table 클라이언트 렌더링 + `/api/dashboard/signals`·`/api/dashboard/orders` JSON 피드를 5초 폴링(전역 검색·거래소/상태 필터·헤더 정렬·페이지네이션 지원). 홈 최근신호·KPI·시세 테이블은 기존 HTMX 5초 폴링 유지
 - `/dashboard/assets`: lightweight-charts 캔들 차트(OKX/Bitget 칩 + 1m/5m/15m/1H 칩, 크로스헤어 OHLC 레전드, 30초 갱신) — 데이터는 `GET /api/dashboard/candles?exchange&inst&bar`(공개 캔들 프록시, 키 불필요)
 - 브라우저 알림: 상단 `브라우저 알림 ON/OFF`(localStorage) — `GET /api/dashboard/events`를 5초 폴링해 신호 done/중복무시, 주문 live/cancelled/filled, 피드 다운·복구를 Notification API로 표시. 기본 탭 숨김 시만, `항상 알림` 옵션 있음
-- 인증 실패: `/dashboard*`는 한글 HTML 안내 페이지(8초 자동 재시도), `/api/*`는 JSON 401. `/docs`·`/redoc` 비활성
+- 인증 실패: `/dashboard*`는 한글 HTML 안내 페이지(8초 자동 재시도), `/api/*`는 JSON 401. `/docs`·`/redoc`·`/openapi.json` 비활성
+- 시크릿 분리: `DASHBOARD_SECRET`(열람 전용 — `/dashboard*`·`/api/dashboard*`만 통과, `POST /signals` 401)과 `API_SHARED_SECRET`(주문 API 포함 전체)를 분리 설정 권장. `DASHBOARD_SECRET` 비우면 `API_SHARED_SECRET` 폴백 — 공유 링크 배포 시 반드시 별도 값 설정
 - 홈: **시작하기 가이드**(① 샘플 신호 → ② 주문 확인 → ③ 취소 3단계 링크 + 고정 카피 `모의 · 체결 데모 아님 · 시세만 (잔고 미연동)` + 공유 문구 — 첫 방문자가 설명 없이 클릭 순서를 알 수 있게), 엔진 상태(`정상/워밍업`) + 버전 텍스트 표시, 엔진 미기동 시 `엔진 워밍업 중` 배너, KPI 카드 `/dashboard/_cards` 부분갱신(5초), DEMO/LIVE 배지는 `DEMO_TRADING` 반영
 
 ### 시세 스냅샷 수집

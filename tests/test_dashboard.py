@@ -118,6 +118,37 @@ def test_docs_hidden(client):
     assert anon.get("/redoc").status_code == 404
 
 
+def test_openapi_json_hidden(client):
+    """Issue #38: spec leak — /openapi.json must not be public."""
+    anon = TestClient(client.app)
+    assert anon.get("/openapi.json").status_code == 404
+
+
+def test_view_secret_cannot_trade(client, monkeypatch):
+    """Issue #38: dashboard view secret opens the dashboard but is
+    rejected by the order API — shared links can't place orders."""
+    monkeypatch.setattr(settings, "dashboard_secret", "view-only-secret")
+    anon = TestClient(client.app)
+    assert anon.get("/dashboard",
+                    headers={"X-API-Secret": "view-only-secret"}).status_code == 200
+    resp = anon.post("/signals", headers={"X-API-Secret": "view-only-secret"},
+                     json={"signal_id": "x", "exchange": "okx", "instId": "BTC-USDT",
+                           "market": "spot", "side": "buy", "ordType": "market",
+                           "sz": "0.001"})
+    assert resp.status_code == 401
+    # trade secret still works for both
+    assert anon.get("/dashboard",
+                    headers={"X-API-Secret": settings.api_shared_secret}).status_code == 200
+
+
+def test_view_secret_query_login(client, monkeypatch):
+    monkeypatch.setattr(settings, "dashboard_secret", "view-only-secret")
+    anon = TestClient(client.app)
+    resp = anon.get("/dashboard?secret=view-only-secret", follow_redirects=False)
+    assert resp.status_code == 303
+    assert "dashboard_auth" in resp.headers.get("set-cookie", "")
+
+
 def test_api_dashboard_secret_query_returns_json(client):
     # JSON API consumers using ?secret= per-request must not be redirected
     anon = TestClient(client.app)

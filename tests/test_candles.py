@@ -57,9 +57,9 @@ async def test_bitget_candles_parse_and_symbol_map():
         assert request.url.params["granularity"] == "5min"
         return httpx.Response(200, json={
             "code": "00000",
-            "data": [  # newest first: ts,o,h,l,c,baseVol,quoteVol
-                ["1700000060000", "77010", "77020", "77000", "77015", "3.1", "0"],
+            "data": [  # Bitget returns OLDEST first (verified live API)
                 ["1700000000000", "77000", "77012", "76990", "77010", "2.5", "0"],
+                ["1700000060000", "77010", "77020", "77000", "77015", "3.1", "0"],
             ],
         })
 

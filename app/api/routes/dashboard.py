@@ -177,7 +177,7 @@ def api_events(session: Session = Depends(get_session), limit: int = 20):
     ]
     events += [
         {"id": f"ord-{o.id}-{o.status}", "kind": "order",
-         "msg": f"{_ORDER_EVENT_MSG[o.status]} — {o.exchange} {o.inst_id}",
+         "msg": f"{_ORDER_EVENT_MSG[o.status]} — {o.exchange} {_fmt_inst(o.inst_id)}",
          "ts": o.updated_at.isoformat()}
         for o in orders if o.status in _ORDER_EVENT_MSG
     ]
