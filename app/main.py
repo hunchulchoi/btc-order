@@ -122,8 +122,13 @@ app.include_router(dashboard.html)
 
 @app.get("/")
 def root(request: Request):
-    query = request.url.query
-    return RedirectResponse(f"/dashboard?{query}" if query else "/dashboard")
+    response = RedirectResponse("/dashboard")
+    cand = request.query_params.get("secret", "")
+    if cand and hmac.compare_digest(cand, settings.api_shared_secret):
+        is_https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+        response.set_cookie(DASHBOARD_COOKIE, settings.api_shared_secret,
+                            httponly=True, samesite="lax", secure=is_https)
+    return response
 
 
 @app.get("/healthz")

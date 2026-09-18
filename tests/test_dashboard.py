@@ -49,15 +49,21 @@ def test_root_redirects_to_dashboard(client):
     assert resp.headers["location"] == "/dashboard"
 
 
-def test_root_redirect_preserves_secret_query(client):
+def test_root_secret_issues_cookie_and_cleans_url(client):
     anon = TestClient(client.app)
-    secret = settings.api_shared_secret
-    resp = anon.get(f"/?secret={secret}", follow_redirects=False)
+    resp = anon.get(f"/?secret={settings.api_shared_secret}", follow_redirects=False)
     assert resp.status_code == 307
-    assert resp.headers["location"] == f"/dashboard?secret={secret}"
-    resp = anon.get(f"/?secret={secret}")
-    assert resp.status_code == 200
+    assert resp.headers["location"] == "/dashboard"  # secret not leaked into URL
     assert "dashboard_auth" in resp.headers.get("set-cookie", "")
+    assert anon.get("/dashboard").status_code == 200  # cookie session persists
+
+
+def test_root_invalid_secret_no_cookie(client):
+    anon = TestClient(client.app)
+    resp = anon.get("/?secret=invalid", follow_redirects=False)
+    assert resp.status_code == 307
+    assert "dashboard_auth" not in resp.headers.get("set-cookie", "")
+    assert anon.get("/dashboard").status_code == 401
 
 
 def test_dashboard_requires_auth(client):
