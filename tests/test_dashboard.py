@@ -1,24 +1,11 @@
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker
 
 from app.config import settings
 
 
 @pytest.fixture()
-def client():
-    eng = create_engine(settings.database_url)
-    with eng.connect() as conn:
-        conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
-        conn.commit()
-    cfg = Config("alembic.ini")
-    cfg.set_main_option("sqlalchemy.url", settings.database_url)
-    command.upgrade(cfg, "head")
-    eng.dispose()
-
+def client(db_engine):
     from app.main import app
 
     with TestClient(app) as c:

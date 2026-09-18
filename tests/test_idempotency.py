@@ -1,24 +1,5 @@
 import pytest
-from alembic import command
-from alembic.config import Config
-from sqlalchemy import create_engine, select, text
-from sqlalchemy.orm import Session
-
-from app.config import settings
-
-
-@pytest.fixture()
-def session():
-    eng = create_engine(settings.database_url)
-    with eng.connect() as conn:
-        conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
-        conn.commit()
-    cfg = Config("alembic.ini")
-    cfg.set_main_option("sqlalchemy.url", settings.database_url)
-    command.upgrade(cfg, "head")
-    with Session(eng) as s:
-        yield s
-    eng.dispose()
+from sqlalchemy import select
 
 
 @pytest.fixture()

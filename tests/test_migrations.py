@@ -1,7 +1,6 @@
 import pytest
 from alembic import command
-from alembic.config import Config
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -14,40 +13,30 @@ EXPECTED_TABLES = {
 
 
 @pytest.fixture()
-def alembic_config():
-    cfg = Config("alembic.ini")
-    cfg.set_main_option("sqlalchemy.url", settings.database_url)
-    return cfg
-
-
-@pytest.fixture()
 def engine():
     eng = create_engine(settings.database_url)
-    with eng.connect() as conn:
-        conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
-        conn.commit()
     yield eng
     eng.dispose()
 
 
-def test_upgrade_creates_all_tables(alembic_config, engine):
-    command.upgrade(alembic_config, "head")
+def test_upgrade_creates_all_tables(alembic_cfg, engine):
+    command.upgrade(alembic_cfg, "head")
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
     assert EXPECTED_TABLES <= tables
 
 
-def test_upgrade_downgrade_roundtrip(alembic_config, engine):
-    command.upgrade(alembic_config, "head")
-    command.downgrade(alembic_config, "base")
+def test_upgrade_downgrade_roundtrip(alembic_cfg, engine):
+    command.upgrade(alembic_cfg, "head")
+    command.downgrade(alembic_cfg, "base")
     inspector = inspect(engine)
     assert "signals" not in inspector.get_table_names()
-    command.upgrade(alembic_config, "head")
+    command.upgrade(alembic_cfg, "head")
     assert EXPECTED_TABLES <= set(inspect(engine).get_table_names())
 
 
-def test_duplicate_signal_id_rejected(alembic_config, engine):
-    command.upgrade(alembic_config, "head")
+def test_duplicate_signal_id_rejected(alembic_cfg, engine):
+    command.upgrade(alembic_cfg, "head")
     with Session(engine) as session:
         from app.db.models import Signal
 
@@ -79,8 +68,8 @@ def test_duplicate_signal_id_rejected(alembic_config, engine):
             session.commit()
 
 
-def test_indexes_exist(alembic_config, engine):
-    command.upgrade(alembic_config, "head")
+def test_indexes_exist(alembic_cfg, engine):
+    command.upgrade(alembic_cfg, "head")
     inspector = inspect(engine)
 
     signals_indexes = {ix["name"] for ix in inspector.get_indexes("signals")}

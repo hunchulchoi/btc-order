@@ -57,30 +57,14 @@ async def test_order_failure_triggers_alert(session_and_signal):
 
 
 @pytest.fixture()
-def session_and_signal():
-    from alembic import command
-    from alembic.config import Config
-    from sqlalchemy import create_engine, text
-    from sqlalchemy.orm import Session
+def session_and_signal(session):
+    from app.db.models import Signal
 
-    from app.config import settings
-
-    eng = create_engine(settings.database_url)
-    with eng.connect() as conn:
-        conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
-        conn.commit()
-    cfg = Config("alembic.ini")
-    cfg.set_main_option("sqlalchemy.url", settings.database_url)
-    command.upgrade(cfg, "head")
-    with Session(eng) as s:
-        from app.db.models import Signal
-
-        sig = Signal(
-            signal_id="sig-notify-1", exchange="okx", inst_id="BTC-USDT",
-            market="spot", side="buy", ord_type="market", sz="0.01",
-            status="received", raw_json={},
-        )
-        s.add(sig)
-        s.commit()
-        yield s, sig
-    eng.dispose()
+    sig = Signal(
+        signal_id="sig-notify-1", exchange="okx", inst_id="BTC-USDT",
+        market="spot", side="buy", ord_type="market", sz="0.01",
+        status="received", raw_json={},
+    )
+    session.add(sig)
+    session.commit()
+    yield session, sig

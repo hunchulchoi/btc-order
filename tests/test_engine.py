@@ -2,25 +2,12 @@ import asyncio
 import time
 
 import pytest
-from alembic import command
-from alembic.config import Config
-from sqlalchemy import create_engine, select, text
-from sqlalchemy.orm import Session, sessionmaker
-
-from app.config import settings
+from sqlalchemy import select
 
 
 @pytest.fixture()
-def db_setup():
-    eng = create_engine(settings.database_url)
-    with eng.connect() as conn:
-        conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
-        conn.commit()
-    cfg = Config("alembic.ini")
-    cfg.set_main_option("sqlalchemy.url", settings.database_url)
-    command.upgrade(cfg, "head")
-    yield sessionmaker(bind=eng, expire_on_commit=False)
-    eng.dispose()
+def db_setup(session_factory):
+    return session_factory
 
 
 def make_signal(session_factory, signal_id, exchange, ord_type="market", px=None):

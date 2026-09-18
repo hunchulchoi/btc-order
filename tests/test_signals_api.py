@@ -1,8 +1,5 @@
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -20,16 +17,7 @@ VALID_SIGNAL = {
 
 
 @pytest.fixture()
-def client():
-    eng = create_engine(settings.database_url)
-    with eng.connect() as conn:
-        conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
-        conn.commit()
-    cfg = Config("alembic.ini")
-    cfg.set_main_option("sqlalchemy.url", settings.database_url)
-    command.upgrade(cfg, "head")
-    eng.dispose()
-
+def client(db_engine):
     from app.main import app
 
     with TestClient(app) as c:
@@ -40,15 +28,14 @@ def auth_headers():
     return {"X-API-Secret": settings.api_shared_secret}
 
 
-def test_valid_signal_stored(client):
+def test_valid_signal_stored(client, db_engine):
     resp = client.post("/signals", json=VALID_SIGNAL, headers=auth_headers())
     assert resp.status_code == 201
     body = resp.json()
     assert body["signal_id"] == "sig-api-1"
     assert body["status"] == "received"
 
-    eng = create_engine(settings.database_url)
-    with Session(eng) as session:
+    with Session(db_engine) as session:
         from app.db.models import Signal
 
         row = session.query(Signal).filter_by(signal_id="sig-api-1").one()
@@ -77,7 +64,7 @@ def test_invalid_exchange_rejected(client):
     assert resp.status_code == 422
 
 
-def test_duplicate_signal_id_no_second_row(client):
+def test_duplicate_signal_id_no_second_row(client, db_engine):
     resp1 = client.post("/signals", json=VALID_SIGNAL, headers=auth_headers())
     assert resp1.status_code == 201
 
@@ -85,20 +72,18 @@ def test_duplicate_signal_id_no_second_row(client):
     assert resp2.status_code == 409
     assert resp2.json()["status"] == "ignored_duplicate"
 
-    eng = create_engine(settings.database_url)
-    with Session(eng) as session:
+    with Session(db_engine) as session:
         from app.db.models import Signal
 
         count = session.query(Signal).filter_by(signal_id="sig-api-1").count()
         assert count == 1
 
 
-def test_duplicate_with_different_payload_keeps_original(client):
+def test_duplicate_with_different_payload_keeps_original(client, db_engine):
     resp1 = client.post("/signals", json=VALID_SIGNAL, headers=auth_headers())
     assert resp1.status_code == 201
 
-    eng = create_engine(settings.database_url)
-    with Session(eng) as session:
+    with Session(db_engine) as session:
         from app.db.models import Signal
 
         before = session.query(Signal).filter_by(signal_id="sig-api-1").one()
@@ -108,7 +93,7 @@ def test_duplicate_with_different_payload_keeps_original(client):
     resp2 = client.post("/signals", json=different, headers=auth_headers())
     assert resp2.status_code == 409
 
-    with Session(eng) as session:
+    with Session(db_engine) as session:
         from app.db.models import Signal
 
         row = session.query(Signal).filter_by(signal_id="sig-api-1").one()
@@ -130,13 +115,12 @@ def test_limit_order_without_px_rejected(client):
     assert resp.status_code == 422
 
 
-def test_decimal_precision_preserved(client):
+def test_decimal_precision_preserved(client, db_engine):
     precise = {**VALID_SIGNAL, "signal_id": "sig-api-precise", "px": "0.00000001", "sz": "12345.123456789012345678"}
     resp = client.post("/signals", json=precise, headers=auth_headers())
     assert resp.status_code == 201
 
-    eng = create_engine(settings.database_url)
-    with Session(eng) as session:
+    with Session(db_engine) as session:
         from app.db.models import Signal
 
         from decimal import Decimal
