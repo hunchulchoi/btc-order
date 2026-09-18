@@ -1,30 +1,23 @@
 import pytest
 from alembic import command
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import inspect
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
-from app.config import settings
 
 EXPECTED_TABLES = {
     "signals", "orders", "fills", "error_events",
     "signal_state_events", "snapshots", "alembic_version",
 }
 
-
 @pytest.fixture()
-def engine():
-    eng = create_engine(settings.database_url)
-    yield eng
-    eng.dispose()
-
+def engine(db_engine):
+    return db_engine
 
 def test_upgrade_creates_all_tables(alembic_cfg, engine):
     command.upgrade(alembic_cfg, "head")
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
     assert EXPECTED_TABLES <= tables
-
 
 def test_upgrade_downgrade_roundtrip(alembic_cfg, engine):
     command.upgrade(alembic_cfg, "head")
@@ -33,7 +26,6 @@ def test_upgrade_downgrade_roundtrip(alembic_cfg, engine):
     assert "signals" not in inspector.get_table_names()
     command.upgrade(alembic_cfg, "head")
     assert EXPECTED_TABLES <= set(inspect(engine).get_table_names())
-
 
 def test_duplicate_signal_id_rejected(alembic_cfg, engine):
     command.upgrade(alembic_cfg, "head")
@@ -66,7 +58,6 @@ def test_duplicate_signal_id_rejected(alembic_cfg, engine):
         session.add(s2)
         with pytest.raises(IntegrityError):
             session.commit()
-
 
 def test_indexes_exist(alembic_cfg, engine):
     command.upgrade(alembic_cfg, "head")
