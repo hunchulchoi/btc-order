@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import hmac
 import logging
 import uuid
@@ -122,6 +123,8 @@ async def lifespan(app: FastAPI):
     app.state.adapters = adapters
     yield
     snap_task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await snap_task
     await eng.stop()
     for ch in getattr(notifier, "_channels", []):
         close = getattr(ch, "close", None)

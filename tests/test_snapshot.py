@@ -107,3 +107,13 @@ def test_assets_page_auto_refreshes(client):
     resp = client.get("/dashboard/assets")
     assert 'hx-trigger="every 5s"' in resp.text
     assert 'hx-get="/dashboard/assets"' in resp.text
+    # hx-swap=outerHTML replaces the *target*; without an explicit target
+    # the wrapper div itself is replaced and polling stops after one swap.
+    assert 'hx-target="table"' in resp.text
+
+
+def test_signals_refresh_targets_table(client):
+    """signals page uses the same outerHTML refresh pattern and must name
+    the table as swap target or polling dies after the first swap."""
+    resp = client.get("/dashboard/signals")
+    assert 'hx-target="table"' in resp.text
