@@ -185,6 +185,36 @@ def api_events(session: Session = Depends(get_session), limit: int = 20):
     return events[:limit]
 
 
+@router.get("/api/dashboard/signals")
+def api_signals(session: Session = Depends(get_session), limit: int = 500):
+    rows = session.execute(
+        select(Signal).order_by(Signal.created_at.desc()).limit(limit)
+    ).scalars().all()
+    return [
+        {"signal_id": s.signal_id, "exchange": s.exchange,
+         "inst": _fmt_inst(s.inst_id), "side": s.side, "ord_type": s.ord_type,
+         "px": float(s.px) if s.px is not None else None,
+         "sz": float(s.sz), "status": s.status,
+         "created_at": s.created_at.isoformat()}
+        for s in rows
+    ]
+
+
+@router.get("/api/dashboard/orders")
+def api_orders(session: Session = Depends(get_session), limit: int = 500):
+    rows = session.execute(
+        select(Order).order_by(Order.created_at.desc()).limit(limit)
+    ).scalars().all()
+    return [
+        {"client_order_id": o.client_order_id, "exchange": o.exchange,
+         "inst": _fmt_inst(o.inst_id), "side": o.side,
+         "px": float(o.px) if o.px is not None else None,
+         "sz": float(o.sz), "filled_sz": float(o.filled_sz),
+         "status": o.status, "created_at": o.created_at.isoformat()}
+        for o in rows
+    ]
+
+
 @html.get("/dashboard")
 def home(request: Request, session: Session = Depends(get_session)):
     signals = session.execute(

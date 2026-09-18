@@ -79,7 +79,7 @@ DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/
 - `/dashboard/errors`: **새로고침**
 - `/dashboard/orders` (데모 전용): **오래된 주문 정리**(오픈 15분+ 경과 주문을 어댑터 cancel_order로 일괄 취소), **데모 데이터 초기화**(신호·주문·체결·상태이벤트 삭제, 시세 스냅샷 유지 — hx-confirm 확인 후 실행)
 - 표시 규칙: 수량·가격은 `fmt_num`(뒷자리 0/지수표기 제거), Bitget 심볼은 `fmt_inst`로 `BTC-USDT` 형태 통일, 신호·주문 페이지 상단에 상태 범례 고정
-- 자동 갱신: 신호·주문 테이블과 홈 최근신호·KPI는 5초 폴링(수동 버튼 외 자동 반영)
+- 자동 갱신: 신호·주문 테이블은 TanStack Table 클라이언트 렌더링 + `/api/dashboard/signals`·`/api/dashboard/orders` JSON 피드를 5초 폴링(전역 검색·거래소/상태 필터·헤더 정렬·페이지네이션 지원). 홈 최근신호·KPI·시세 테이블은 기존 HTMX 5초 폴링 유지
 - `/dashboard/assets`: lightweight-charts 캔들 차트(OKX/Bitget 칩 + 1m/5m/15m/1H 칩, 크로스헤어 OHLC 레전드, 30초 갱신) — 데이터는 `GET /api/dashboard/candles?exchange&inst&bar`(공개 캔들 프록시, 키 불필요)
 - 브라우저 알림: 상단 `브라우저 알림 ON/OFF`(localStorage) — `GET /api/dashboard/events`를 5초 폴링해 신호 done/중복무시, 주문 live/cancelled/filled, 피드 다운·복구를 Notification API로 표시. 기본 탭 숨김 시만, `항상 알림` 옵션 있음
 - 인증 실패: `/dashboard*`는 한글 HTML 안내 페이지(8초 자동 재시도), `/api/*`는 JSON 401. `/docs`·`/redoc` 비활성

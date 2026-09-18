@@ -181,8 +181,57 @@ def test_bitget_symbol_display_normalized(client):
 
 def test_orders_table_auto_polls(client):
     body = client.get("/dashboard/orders").text
-    assert 'hx-trigger="every 5s"' in body
-    assert 'hx-get="/dashboard/orders"' in body
+    assert "/api/dashboard/orders" in body
+    assert "setInterval" in body
+
+
+def test_signals_table_uses_tanstack(client):
+    body = client.get("/dashboard/signals").text
+    assert "tanstack" in body.lower() or "table-core" in body
+    assert "/api/dashboard/signals" in body
+
+
+def test_orders_table_uses_tanstack(client):
+    body = client.get("/dashboard/orders").text
+    assert "tanstack" in body.lower() or "table-core" in body
+    assert "/api/dashboard/orders" in body
+
+
+def test_api_signals_json(client):
+    client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    resp = client.get("/api/dashboard/signals")
+    assert resp.status_code == 200
+    rows = resp.json()
+    assert rows
+    for k in ("signal_id", "exchange", "inst", "side", "ord_type",
+              "px", "sz", "status", "created_at"):
+        assert k in rows[0]
+    assert rows[0]["inst"] == "BTC-USDT"
+
+
+def test_api_orders_json(client):
+    import time
+    client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    time.sleep(0.1)
+    resp = client.get("/api/dashboard/orders")
+    assert resp.status_code == 200
+    rows = resp.json()
+    assert rows
+    for k in ("client_order_id", "exchange", "inst", "side",
+              "sz", "filled_sz", "status", "created_at"):
+        assert k in rows[0]
+
+
+def test_api_tables_require_auth(client):
+    anon = TestClient(client.app)
+    assert anon.get("/api/dashboard/signals").status_code == 401
+    assert anon.get("/api/dashboard/orders").status_code == 401
 
 
 def test_home_signals_auto_poll(client):

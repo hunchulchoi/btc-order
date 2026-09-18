@@ -77,6 +77,15 @@ h2 { font-size: 14px; margin-bottom: 12px; }
 .chip.active { color: var(--accent); border-color: var(--accent); }
 #candle-legend { min-height: 16px; font-size: 11px; color: var(--muted); margin: 4px 0; }
 .candle-wrap { margin-bottom: 16px; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--accent); }
+.table-controls { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.table-controls input, .table-controls select {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 5px 8px; font-size: 12px; }
+.table-controls input { flex: 1; min-width: 180px; }
+.pager { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.pager button:disabled { opacity: 0.4; cursor: default; }
 .cta { background: var(--accent); color: #0F1419; border: none; border-radius: 5px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .cta.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
 .cta:hover { filter: brightness(1.1); }
@@ -100,6 +109,85 @@ dialog h3 { font-size: 13px; margin: 0 0 12px; }
 .gridline { stroke: var(--border); stroke-width: 0.5; }
 .spark { width: 100%; height: 220px; display: block; }
 </style>
+<script type="module">
+import {createTable, getCoreRowModel, getSortedRowModel, getFilteredRowModel, getPaginationRowModel}
+  from 'https://cdn.jsdelivr.net/npm/@tanstack/table-core@8.21.3/+esm';
+
+const esc = s => String(s).replace(/[&<>"']/g,
+  c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const fmtN = v => {
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'number' && String(v).includes('e'))
+    return v.toFixed(18).replace(/0+$/, '').replace(/\.$/, '');
+  return String(v);
+};
+
+window.btcTable = function (mountId, columns, fetchUrl) {
+  const mount = document.getElementById(mountId);
+  let data = [];
+  let state = {
+    globalFilter: '', columnFilters: [],
+    sorting: [{id: 'created_at', desc: true}],
+    pagination: {pageIndex: 0, pageSize: 15},
+  };
+  const table = createTable({
+    data, columns, state, onStateChange() {}, renderFallbackValue: null,
+    getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(), getPaginationRowModel: getPaginationRowModel(),
+  });
+  function render() {
+    table.setOptions(prev => ({...prev, data, state}));
+    const head = table.getHeaderGroups().map(hg => '<tr>' + hg.headers.map(h => {
+      const can = h.column.getCanSort(), dir = h.column.getIsSorted();
+      return `<th data-col="${esc(h.column.id)}" class="${can ? 'sortable' : ''}">` +
+        esc(h.column.columnDef.header) +
+        (dir === 'asc' ? ' ▲' : dir === 'desc' ? ' ▼' : '') + '</th>';
+    }).join('') + '</tr>').join('');
+    const rows = table.getRowModel().rows.map(r => '<tr>' + r.getVisibleCells().map(c => {
+      const def = c.column.columnDef;
+      const v = def.cell ? def.cell(c.getContext()) : c.getValue();
+      const cls = c.column.id === 'status' ? `st-${v}` : (def.meta || '');
+      return `<td class="${cls}">${esc(fmtN(v))}</td>`;
+    }).join('') + '</tr>').join('') ||
+      `<tr><td colspan="${columns.length}" class="empty">데이터 없음</td></tr>`;
+    const pi = state.pagination, pages = table.getPageCount();
+    mount.innerHTML = `<table><thead>${head}</thead><tbody>${rows}</tbody></table>
+      <div class="pager">
+        <button class="cta ghost" data-pg="-1" ${pi.pageIndex === 0 ? 'disabled' : ''}>이전</button>
+        <span class="mono">${pages ? pi.pageIndex + 1 : 0} / ${pages}</span>
+        <button class="cta ghost" data-pg="1" ${!table.getCanNextPage() ? 'disabled' : ''}>다음</button>
+      </div>`;
+    mount.querySelectorAll('th.sortable').forEach(th => th.addEventListener('click', () => {
+      const id = th.dataset.col, cur = state.sorting.find(s => s.id === id);
+      state.sorting = !cur ? [{id, desc: false}] : cur.desc ? [] : [{id, desc: true}];
+      render();
+    }));
+    mount.querySelectorAll('[data-pg]').forEach(b => b.addEventListener('click', () => {
+      state.pagination = {...state.pagination, pageIndex: pi.pageIndex + Number(b.dataset.pg)};
+      render();
+    }));
+  }
+  async function load() {
+    try {
+      const r = await fetch(fetchUrl);
+      if (r.ok) { data = await r.json(); render(); }
+    } catch (e) { /* keep stale table on poll failure */ }
+  }
+  const ctl = {
+    refresh: load,
+    setGlobalFilter(v) { state.globalFilter = v; state.pagination.pageIndex = 0; render(); },
+    setColumnFilter(id, v) {
+      state.columnFilters = v ? [{id, value: v}] : [];
+      state.pagination.pageIndex = 0;
+      render();
+    },
+  };
+  render();
+  load();
+  setInterval(load, 5000);
+  return ctl;
+};
+</script>
 </head>
 <body>
 <header>

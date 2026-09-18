@@ -35,7 +35,32 @@
     </div>
   </form>
 </dialog>
-<div hx-get="/dashboard/signals" hx-trigger="every 5s" hx-select="#signals-table" hx-target="#signals-table" hx-swap="outerHTML">
-{% include "_signals_table.html" %}
+<div class="table-controls">
+  <input id="sq" placeholder="검색 (signal_id, 종목, 상태…)">
+  <select id="sf-ex">
+    <option value="">거래소 전체</option><option>okx</option><option>bitget</option>
+  </select>
+  <select id="sf-st">
+    <option value="">상태 전체</option>
+    <option>received</option><option>accepted</option><option>routed</option>
+    <option>done</option><option>failed</option><option>ignored_duplicate</option>
+  </select>
 </div>
+<div id="signals-app">로딩 중…</div>
+<script type="module">
+window.dtCtl = window.btcTable('signals-app', [
+  {accessorKey: 'signal_id', header: 'signal_id'},
+  {accessorKey: 'exchange', header: '거래소', filterFn: 'equalsString'},
+  {accessorKey: 'inst', header: '종목'},
+  {accessorKey: 'side', header: '방향'},
+  {accessorKey: 'ord_type', header: '유형'},
+  {accessorKey: 'px', header: '가격', meta: 'num'},
+  {accessorKey: 'sz', header: '수량', meta: 'num'},
+  {accessorKey: 'status', header: '상태', filterFn: 'equalsString'},
+  {accessorFn: r => String(r.created_at).replace('T', ' ').slice(0, 19), id: 'created_at', header: '시각(UTC)'},
+], '/api/dashboard/signals');
+document.getElementById('sq').addEventListener('input', e => dtCtl.setGlobalFilter(e.target.value));
+document.getElementById('sf-ex').addEventListener('change', e => dtCtl.setColumnFilter('exchange', e.target.value));
+document.getElementById('sf-st').addEventListener('change', e => dtCtl.setColumnFilter('status', e.target.value));
+</script>
 {% endblock %}

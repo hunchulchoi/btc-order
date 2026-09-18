@@ -6,8 +6,7 @@
 <p class="note legend">상태 — created: 생성 · live: 주문 접수(미체결) · partially_filled: 부분 체결 · filled: 체결 완료 · cancelled: 취소 · failed: 실패 · unknown: 거래소 확인 필요</p>
 <div id="toasts"></div>
 <div class="demo-bar">
-  <button class="cta ghost" hx-get="/dashboard/orders" hx-select="#orders-table" hx-target="#orders-table" hx-swap="outerHTML" hx-indicator="#orders-spin">새로고침</button>
-  <span id="orders-spin" class="htmx-indicator">갱신 중…</span>
+  <button class="cta ghost" onclick="window.dtCtl && dtCtl.refresh()">새로고침</button>
   <button class="cta" hx-post="/dashboard/demo/cancel-latest" hx-target="#toasts" hx-swap="afterbegin">오픈 주문 취소</button>
   {% if demo_mode() %}
   <button class="cta ghost" hx-post="/dashboard/demo/cleanup-orders" hx-target="#toasts" hx-swap="afterbegin">오래된 주문 정리</button>
@@ -15,7 +14,33 @@
   {% endif %}
   <span class="demo-tag">모의</span>
 </div>
-<div hx-get="/dashboard/orders" hx-trigger="every 5s" hx-select="#orders-table" hx-target="#orders-table" hx-swap="outerHTML">
-{% include "_orders_table.html" %}
+<div class="table-controls">
+  <input id="oq" placeholder="검색 (client_order_id, 종목…)">
+  <select id="of-ex">
+    <option value="">거래소 전체</option><option>okx</option><option>bitget</option>
+  </select>
+  <select id="of-st">
+    <option value="">상태 전체</option>
+    <option>created</option><option>live</option><option>partially_filled</option>
+    <option>filled</option><option>cancelled</option><option>failed</option><option>unknown</option>
+  </select>
 </div>
+<div id="orders-app">로딩 중…</div>
+<script type="module">
+window.dtCtl = window.btcTable('orders-app', [
+  {accessorKey: 'client_order_id', header: 'client_order_id',
+   cell: i => String(i.getValue()).slice(0, 12) + '…'},
+  {accessorKey: 'exchange', header: '거래소', filterFn: 'equalsString'},
+  {accessorKey: 'inst', header: '종목'},
+  {accessorKey: 'side', header: '방향'},
+  {accessorKey: 'px', header: '가격', meta: 'num'},
+  {accessorKey: 'sz', header: '수량', meta: 'num'},
+  {accessorKey: 'filled_sz', header: '체결', meta: 'num'},
+  {accessorKey: 'status', header: '상태', filterFn: 'equalsString'},
+  {accessorFn: r => String(r.created_at).replace('T', ' ').slice(0, 19), id: 'created_at', header: '시각(UTC)'},
+], '/api/dashboard/orders');
+document.getElementById('oq').addEventListener('input', e => dtCtl.setGlobalFilter(e.target.value));
+document.getElementById('of-ex').addEventListener('change', e => dtCtl.setColumnFilter('exchange', e.target.value));
+document.getElementById('of-st').addEventListener('change', e => dtCtl.setColumnFilter('status', e.target.value));
+</script>
 {% endblock %}

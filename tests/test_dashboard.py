@@ -131,7 +131,8 @@ def test_dashboard_secret_query_param_sets_cookie(client):
     seed(client)
     resp = client.get("/dashboard/signals")
     assert resp.status_code == 200
-    assert "sig-dash-1" in resp.text
+    # rows render client-side from the JSON feed now
+    assert "sig-dash-1" in client.get("/api/dashboard/signals").text
     assert "DEMO" in resp.text.upper()  # demo badge always visible
 
 

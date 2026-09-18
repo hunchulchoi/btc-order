@@ -179,7 +179,8 @@ def test_market_adapters_are_real_without_keys(monkeypatch):
 
 
 def test_signals_refresh_targets_table(client):
-    """signals page uses the same outerHTML refresh pattern and must name
-    the table as swap target or polling dies after the first swap."""
+    """Signals table is client-rendered (TanStack) and polls the JSON feed
+    every 5s so new rows appear without a manual refresh."""
     resp = client.get("/dashboard/signals")
-    assert 'hx-target="#signals-table"' in resp.text
+    assert "/api/dashboard/signals" in resp.text
+    assert "setInterval" in resp.text
