@@ -77,6 +77,12 @@ DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/
 - `/dashboard/signals`: **샘플 신호 보내기**(모달: 거래소/종목/방향/수량/가격, signal_id `demo-<uuid>` 자동생성, 기본값 OKX·BTC-USDT·limit buy·0.001·px=1 시세 이탈가 — **주문 유형은 limit만 노출**, `market`은 모달에서 제거하고 서버에서도 차단), **OKX+Bitget 동시 샘플**(venue별 개별 signal_id, 부분 실패 시 거래소명 표시), **중복 신호 테스트**(직전 signal_id 재전송 → `ignored_duplicate` 토스트)
 - `/dashboard/orders`: **새로고침**(테이블 부분갱신 + 로딩 표시), **오픈 주문 취소**(최신 오픈 주문을 어댑터 cancel_order로 취소 → cancelled; 어댑터 미지원/오픈 주문 없음 시 사유 토스트)
 - `/dashboard/errors`: **새로고침**
+- `/dashboard/orders` (데모 전용): **오래된 주문 정리**(오픈 15분+ 경과 주문을 어댑터 cancel_order로 일괄 취소), **데모 데이터 초기화**(신호·주문·체결·상태이벤트 삭제, 시세 스냅샷 유지 — hx-confirm 확인 후 실행)
+- 표시 규칙: 수량·가격은 `fmt_num`(뒷자리 0/지수표기 제거), Bitget 심볼은 `fmt_inst`로 `BTC-USDT` 형태 통일, 신호·주문 페이지 상단에 상태 범례 고정
+- 자동 갱신: 신호·주문 테이블과 홈 최근신호·KPI는 5초 폴링(수동 버튼 외 자동 반영)
+- `/dashboard/assets`: lightweight-charts 캔들 차트(OKX/Bitget 칩 + 1m/5m/15m/1H 칩, 크로스헤어 OHLC 레전드, 30초 갱신) — 데이터는 `GET /api/dashboard/candles?exchange&inst&bar`(공개 캔들 프록시, 키 불필요)
+- 브라우저 알림: 상단 `브라우저 알림 ON/OFF`(localStorage) — `GET /api/dashboard/events`를 5초 폴링해 신호 done/중복무시, 주문 live/cancelled/filled, 피드 다운·복구를 Notification API로 표시. 기본 탭 숨김 시만, `항상 알림` 옵션 있음
+- 인증 실패: `/dashboard*`는 한글 HTML 안내 페이지(8초 자동 재시도), `/api/*`는 JSON 401. `/docs`·`/redoc` 비활성
 - 홈: **시작하기 가이드**(① 샘플 신호 → ② 주문 확인 → ③ 취소 3단계 링크 + 고정 카피 `모의 · 체결 데모 아님 · 시세만 (잔고 미연동)` + 공유 문구 — 첫 방문자가 설명 없이 클릭 순서를 알 수 있게), 엔진 상태(`정상/워밍업`) + 버전 텍스트 표시, 엔진 미기동 시 `엔진 워밍업 중` 배너, KPI 카드 `/dashboard/_cards` 부분갱신(5초), DEMO/LIVE 배지는 `DEMO_TRADING` 반영
 
 ### 시세 스냅샷 수집
