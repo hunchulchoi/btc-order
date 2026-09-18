@@ -62,6 +62,7 @@ DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/
 
 - `POST /signals` — 헤더 `X-API-Secret`. 필수: `signal_id, exchange(okx|bitget), instId, market(spot|swap), side, ordType, sz`, 선택: `px, reduceOnly, posSide, timeInForce`. `px/sz`는 문자열/정수만 허용.
 - 중복 `signal_id` → `409 ignored_duplicate`, 재처리/재주문 없음
+- `GET /` — `/dashboard`로 307 리다이렉트 (인증 불필요, 대시보드에서 인증 강제)
 - `GET /api/dashboard/summary` — 카운터 JSON (인증 필요)
 - `GET /dashboard*` — 홈/신호/주문/자산/오류 (HTMX 5초 갱신, DEMO 배지 상시)
   - 인증: `X-API-Secret` 헤더 또는 `?secret=` (최초 접속 시 httponly 쿠키 발급)
