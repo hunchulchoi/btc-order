@@ -1,3 +1,4 @@
+import asyncio
 import hmac
 import logging
 import uuid
@@ -13,6 +14,7 @@ from app.config import settings
 from app.db.session import engine as db_engine
 from app.engine.consumer import Engine
 from app.services.notify import build_notifier
+from app.services.snapshot import snapshot_loop
 
 log = logging.getLogger(__name__)
 
@@ -112,9 +114,14 @@ async def lifespan(app: FastAPI):
     notifier = build_notifier(settings)
     eng = Engine(sf, adapters, notifier=notifier)
     await eng.start()
+    snap_task = asyncio.create_task(snapshot_loop(
+        sf, adapters, settings.snapshot_inst_id_list,
+        interval=settings.snapshot_interval_sec,
+    ))
     app.state.engine = eng
     app.state.adapters = adapters
     yield
+    snap_task.cancel()
     await eng.stop()
     for ch in getattr(notifier, "_channels", []):
         close = getattr(ch, "close", None)

@@ -1,4 +1,5 @@
 import itertools
+import time
 from decimal import Decimal
 
 from app.adapters.base import OrderRequest, OrderResult, ResponseLost
@@ -15,6 +16,15 @@ class FakeAdapter:
         self.fail_next_with: Exception | None = None
         self._orders: dict[str, OrderResult] = {}
         self._seq = itertools.count(1)
+
+    async def get_ticker(self, inst_id: str) -> dict:
+        return {
+            "instId": inst_id,
+            "last": Decimal("50000"),
+            "bidPx": Decimal("49999.5"),
+            "askPx": Decimal("50000.5"),
+            "ts": int(time.time() * 1000),
+        }
 
     async def place_order(self, req: OrderRequest) -> OrderResult:
         import asyncio

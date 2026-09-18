@@ -36,5 +36,12 @@ class Settings(BaseSettings):
     bitget_passphrase: str = ""
     demo_trading: bool = True
 
+    snapshot_interval_sec: float = 60.0
+    snapshot_inst_ids: str = "BTC-USDT"  # comma-separated
+
+    @property
+    def snapshot_inst_id_list(self) -> list[str]:
+        return [s.strip() for s in self.snapshot_inst_ids.split(",") if s.strip()]
+
 
 settings = Settings()

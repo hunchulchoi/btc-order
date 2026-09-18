@@ -1,0 +1,109 @@
+import asyncio
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.adapters.fake import FakeAdapter
+from app.config import settings
+from app.db.models import Snapshot
+from app.services.snapshot import collect_tickers, snapshot_loop
+
+
+@pytest.fixture()
+def client(db_engine):
+    from app.main import app
+
+    with TestClient(app) as c:
+        c.headers["X-API-Secret"] = settings.api_shared_secret
+        yield c
+
+
+async def test_collect_writes_ticker_snapshot(session_factory):
+    fake = FakeAdapter("okx")
+    n = await collect_tickers(session_factory, {"okx": fake}, ["BTC-USDT"])
+    assert n == 1
+    with session_factory() as s:
+        rows = s.execute(select(Snapshot)).scalars().all()
+    assert len(rows) == 1
+    assert rows[0].exchange == "okx"
+    assert rows[0].kind == "ticker"
+    assert rows[0].payload["instId"] == "BTC-USDT"
+    assert rows[0].payload["data"]["last"]
+
+
+async def test_collect_multiple_instruments_and_exchanges(session_factory):
+    n = await collect_tickers(
+        session_factory,
+        {"okx": FakeAdapter("okx"), "bitget": FakeAdapter("bitget")},
+        ["BTC-USDT", "ETH-USDT"],
+    )
+    assert n == 4
+
+
+async def test_collect_skips_adapter_without_ticker(session_factory):
+    class Bare:
+        name = "bare"
+
+    n = await collect_tickers(session_factory, {"bare": Bare()}, ["BTC-USDT"])
+    assert n == 0
+    with session_factory() as s:
+        assert s.execute(select(Snapshot)).scalars().all() == []
+
+
+async def test_collect_isolates_adapter_errors(session_factory):
+    class Boom:
+        name = "boom"
+
+        async def get_ticker(self, inst_id):
+            raise RuntimeError("exchange down")
+
+    n = await collect_tickers(
+        session_factory,
+        {"boom": Boom(), "okx": FakeAdapter("okx")},
+        ["BTC-USDT"],
+    )
+    assert n == 1
+
+
+async def test_collect_payload_is_json_serializable(session_factory):
+    """Decimal prices must land in JSONB as strings, not crash the insert."""
+    fake = FakeAdapter("okx")
+    await collect_tickers(session_factory, {"okx": fake}, ["BTC-USDT"])
+    with session_factory() as s:
+        row = s.execute(select(Snapshot)).scalar_one()
+    assert isinstance(row.payload["data"]["last"], str)
+
+
+async def test_snapshot_loop_ticks_until_cancelled(session_factory):
+    calls = 0
+
+    async def tick(sf, adapters, inst_ids):
+        nonlocal calls
+        calls += 1
+
+    task = asyncio.create_task(
+        snapshot_loop(session_factory, {}, [], interval=0.01, tick=tick)
+    )
+    await asyncio.sleep(0.05)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert calls >= 1
+
+
+def test_assets_page_lists_snapshot(client, session):
+    session.add(Snapshot(
+        exchange="okx", kind="ticker",
+        payload={"instId": "BTC-USDT", "data": {"last": "50000"}},
+    ))
+    session.commit()
+    resp = client.get("/dashboard/assets")
+    assert resp.status_code == 200
+    assert "BTC-USDT" in resp.text
+
+
+def test_assets_page_auto_refreshes(client):
+    resp = client.get("/dashboard/assets")
+    assert 'hx-trigger="every 5s"' in resp.text
+    assert 'hx-get="/dashboard/assets"' in resp.text

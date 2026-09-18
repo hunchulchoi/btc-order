@@ -50,6 +50,8 @@ DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/
 | `TRAEFIK_HOST` | `btc-order.devfor.link` | 서비스 라우팅 호스트 도메인 |
 | `API_SHARED_SECRET` | `dev-secret` | `POST /signals` 및 대시보드 인증 시크릿 |
 | `DEMO_TRADING` | `true` | `true` = Demo/모의 모드 (기본). 거래소 키 미설정 시 FakeAdapter로 폴백 |
+| `SNAPSHOT_INTERVAL_SEC` | `60` | 시세 스냅샷 수집 주기(초) |
+| `SNAPSHOT_INST_IDS` | `BTC-USDT` | 수집 종목 목록 (쉼표 구분, 예: `BTC-USDT,ETH-USDT`) |
 | `OKX_API_KEY/SECRET/PASSPHRASE` | `""` | OKX Demo Trading API 키 |
 | `BITGET_API_KEY/SECRET/PASSPHRASE` | `""` | Bitget Demo API 키 |
 | `ALERT_CHANNEL` | `none` | `none`/`telegram`/`email`/`all` |
@@ -67,6 +69,15 @@ DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/
 - `GET /dashboard*` — 홈/신호/주문/자산/오류 (HTMX 5초 갱신, DEMO 배지 상시)
   - 인증: `X-API-Secret` 헤더 또는 `?secret=` (httponly 쿠키 발급 후 시크릿 없는 클린 URL로 303 리다이렉트; `/api/dashboard*`는 200 응답에 쿠키 동봉)
 - `GET /healthz` — 헬스체크 (Traefik/Sablier/도커 헬스체크 연동)
+
+### 시세 스냅샷 수집
+
+- 앱 기동 시 백그라운드 태스크(`snapshot_loop`)가 `SNAPSHOT_INTERVAL_SEC`(기본 60초)마다 설정된 모든 거래소 어댑터의 `get_ticker(instId)`를 호출해 `snapshots` 테이블에 `kind="ticker"`로 적재합니다.
+- 수집 종목은 `SNAPSHOT_INST_IDS`(기본 `BTC-USDT`, 쉼표 구분 다중 지정 가능).
+- 한 거래소 수집 실패 시 해당 종목만 스킵하고 나머지는 정상 적재 (에러는 로그로만).
+- `payload.data`는 JSONB-safe하게 직렬화 — `Decimal` 등은 문자열로 변환.
+- Demo 모드(거래소 키 미설정)에서는 FakeAdapter가 고정 더미 시세를 반환하므로 실거래소 호출 없이 화면/적재 동작을 확인할 수 있습니다.
+- `/dashboard/assets`는 HTMX로 5초마다 자동 갱신되어 최신 스냅샷이 표시됩니다. 앱 종료 시 수집 태스크는 취소됩니다.
 
 ---
 
