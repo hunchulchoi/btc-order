@@ -77,7 +77,7 @@ DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/
 - 한 거래소 수집 실패 시 해당 종목만 스킵하고 나머지는 정상 적재 (에러는 로그로만).
 - `payload.data`는 JSONB-safe하게 직렬화 — `Decimal` 등은 문자열로 변환.
 - 시세는 **공개 API**(인증 불필요)라 거래소 키 없이도 실제 데이터를 수집합니다 — 수집기는 주문용 어댑터와 별개의 `build_market_adapters()`를 사용해 Demo 주문 모드(FakeAdapter)에서도 실시세가 쌓입니다. `FakeAdapter.get_ticker`는 테스트 전용 더미 데이터입니다.
-- `/dashboard/assets`는 HTMX로 5초마다 자동 갱신되어 최신 스냅샷이 표시됩니다. ticker 행은 종목(instId) 컬럼 + `last/bidPx/askPx/vol24h` 요약으로 보이고, 그 외 kind는 JSON 폴백입니다. 앱 종료 시 수집 태스크는 취소됩니다.
+- `/dashboard/assets`는 HTMX로 5초마다 자동 갱신되어 최신 스냅샷이 표시됩니다. 상단에 (거래소, 종목)별 `last` 가격 SVG 스파크라인(최근 ~120포인트)이 그려지고, ticker 행은 종목(instId) 컬럼 + `last/bidPx/askPx/vol24h` 요약으로 보이며 그 외 kind는 JSON 폴백입니다. 앱 종료 시 수집 태스크는 취소됩니다.
 
 ---
 

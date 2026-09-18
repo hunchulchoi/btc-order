@@ -117,7 +117,22 @@ def test_assets_page_auto_refreshes(client):
     assert 'hx-get="/dashboard/assets"' in resp.text
     # hx-swap=outerHTML replaces the *target*; without an explicit target
     # the wrapper div itself is replaced and polling stops after one swap.
-    assert 'hx-target="table"' in resp.text
+    # The target is the chart+table container so both stay fresh.
+    assert 'hx-target="#assets-body"' in resp.text
+
+
+def test_assets_page_shows_ticker_chart(client, session):
+    for _ in range(3):
+        session.add(Snapshot(
+            exchange="okx", kind="ticker",
+            payload={"instId": "BTC-USDT", "data": {"last": "50000"}},
+        ))
+    session.commit()
+    resp = client.get("/dashboard/assets")
+    assert resp.status_code == 200
+    assert "<svg" in resp.text
+    assert "<polyline" in resp.text
+    assert "okx BTC-USDT" in resp.text
 
 
 def test_market_adapters_are_real_without_keys(monkeypatch):

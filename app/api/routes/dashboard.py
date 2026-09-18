@@ -28,6 +28,39 @@ def _snapshot_summary(s: Snapshot) -> str:
 
 templates.env.filters["snap_summary"] = _snapshot_summary
 
+_CHART_COLORS = {"okx": "#3DDC97", "bitget": "#5BA8FF"}
+
+
+def _ticker_charts(snapshots, width=600, height=80, pad=6, max_pts=120):
+    """Group ticker snapshots into per-(exchange, instId) SVG sparklines."""
+    series: dict[tuple[str, str], list[float]] = {}
+    for s in snapshots:
+        p = s.payload or {}
+        last = (p.get("data") or {}).get("last")
+        try:
+            v = float(last)
+        except (TypeError, ValueError):
+            continue
+        series.setdefault((s.exchange, p.get("instId", "?")), []).append(v)
+    charts = []
+    for (exchange, inst_id), vals in sorted(series.items()):
+        vals = vals[:max_pts][::-1]  # chronological
+        lo, hi = min(vals), max(vals)
+        span = (hi - lo) or 1.0
+        n = len(vals)
+        pts = " ".join(
+            f"{pad + i * (width - 2 * pad) / max(n - 1, 1):.1f},"
+            f"{height - pad - (v - lo) / span * (height - 2 * pad):.1f}"
+            for i, v in enumerate(vals)
+        )
+        charts.append({
+            "label": f"{exchange} {inst_id}", "points": pts,
+            "color": _CHART_COLORS.get(exchange, "#8B9BB0"),
+            "last": vals[-1], "lo": lo, "hi": hi,
+            "w": width, "h": height,
+        })
+    return charts
+
 router = APIRouter()
 html = APIRouter(default_response_class=HTMLResponse)
 
@@ -93,4 +126,10 @@ def assets_page(request: Request, session: Session = Depends(get_session)):
     snapshots = session.execute(
         select(Snapshot).order_by(Snapshot.created_at.desc()).limit(50)
     ).scalars().all()
-    return templates.TemplateResponse(request, "assets.html", {"snapshots": snapshots})
+    tickers = session.execute(
+        select(Snapshot).where(Snapshot.kind == "ticker")
+        .order_by(Snapshot.created_at.desc()).limit(480)
+    ).scalars().all()
+    return templates.TemplateResponse(request, "assets.html", {
+        "snapshots": snapshots, "charts": _ticker_charts(tickers),
+    })
