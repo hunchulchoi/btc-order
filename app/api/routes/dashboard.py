@@ -7,6 +7,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db.models import ErrorEvent, Order, Signal, Snapshot
 from app.db.session import get_session
 from app.services.order_service import OPEN_STATUSES
@@ -27,6 +28,7 @@ def _snapshot_summary(s: Snapshot) -> str:
 
 
 templates.env.filters["snap_summary"] = _snapshot_summary
+templates.env.globals["demo_mode"] = lambda: settings.demo_trading
 
 _CHART_COLORS = {"okx": "#3DDC97", "bitget": "#5BA8FF"}
 
@@ -101,8 +103,11 @@ def home(request: Request, session: Session = Depends(get_session)):
     signals = session.execute(
         select(Signal).order_by(Signal.created_at.desc()).limit(20)
     ).scalars().all()
+    engine = getattr(request.app.state, "engine", None)
+    engine_status = "ok" if getattr(engine, "_running", False) else "waking"
     return templates.TemplateResponse(request, "home.html", {
         "summary": _summary(session), "signals": signals,
+        "engine_status": engine_status, "app_version": settings.app_version,
     })
 
 

@@ -36,6 +36,26 @@ def test_dashboard_home_renders(client):
     assert "#0F1419" in resp.text  # dark bg token
 
 
+def test_home_shows_health_and_version(client):
+    """Issue #25: /healthz status + version as human text on home."""
+    resp = client.get("/dashboard")
+    assert resp.status_code == 200
+    assert "정상" in resp.text
+    assert "v0.1" in resp.text
+
+
+def test_home_shows_warmup_banner_when_engine_down(client):
+    client.app.state.engine._running = False
+    resp = client.get("/dashboard")
+    assert "엔진 워밍업 중" in resp.text
+
+
+def test_demo_badge_reflects_mode(client, monkeypatch):
+    assert "DEMO" in client.get("/dashboard").text
+    monkeypatch.setattr(settings, "demo_trading", False)
+    assert "LIVE" in client.get("/dashboard").text
+
+
 def test_root_redirects_to_dashboard(client):
     anon = TestClient(client.app)
     resp = anon.get("/", follow_redirects=False)

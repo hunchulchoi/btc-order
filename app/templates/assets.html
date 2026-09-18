@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% block title %}자산{% endblock %}
+{% block title %}시세{% endblock %}
 {% block nav_assets %}active{% endblock %}
 {% block content %}
-<h2>자산·포지션 (스냅샷)</h2>
+<h2>시세</h2>
+<p class="note">시세 스냅샷 (잔고/포지션 미연동)</p>
 <div hx-get="/dashboard/assets" hx-trigger="every 5s" hx-select="#assets-body" hx-target="#assets-body" hx-swap="outerHTML">
 <div id="assets-body">
 {% for c in charts %}
@@ -40,7 +41,7 @@
 <tbody>
 {% for s in snapshots %}
 <tr>
-  <td>{{ s.exchange }}</td>
+  <td>{{ s.exchange }}{% if s.payload and (s.payload.data or {}).demo %}<span class="badge">placeholder</span>{% endif %}</td>
   <td>{{ s.kind }}</td>
   <td class="mono">{{ s.payload.instId if s.payload else "—" }}</td>
   <td class="mono">{{ s | snap_summary }}</td>

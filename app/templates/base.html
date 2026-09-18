@@ -59,6 +59,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .st-unknown { color: var(--warning); }
 h2 { font-size: 14px; margin-bottom: 12px; }
 .empty { color: var(--muted); padding: 24px; text-align: center; }
+.note { color: var(--muted); font-size: 11px; margin: -6px 0 12px; }
+.badge { color: var(--warning); border: 1px solid var(--warning); border-radius: 3px; padding: 0 4px; font-size: 10px; margin-left: 6px; }
+.banner { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 12px; }
+.banner.warn { color: var(--warning); border: 1px solid var(--warning); background: rgba(245,197,66,0.08); }
+.status-line { color: var(--muted); font-size: 11px; margin-bottom: 10px; }
 .chart { margin-bottom: 12px; }
 .chart-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
 .chart-legend { margin-left: 14px; font-variant-numeric: tabular-nums; }
@@ -71,12 +76,12 @@ h2 { font-size: 14px; margin-bottom: 12px; }
 <header>
   <h1>btc-order</h1>
   <span class="sub">Terminal Ops</span>
-  <span class="pill demo">DEMO</span>
+  {% if demo_mode() %}<span class="pill demo">DEMO</span>{% else %}<span class="pill live">LIVE</span>{% endif %}
   <nav>
     <a href="/dashboard" class="{% block nav_home %}{% endblock %}">홈</a>
     <a href="/dashboard/signals" class="{% block nav_signals %}{% endblock %}">신호</a>
     <a href="/dashboard/orders" class="{% block nav_orders %}{% endblock %}">주문</a>
-    <a href="/dashboard/assets" class="{% block nav_assets %}{% endblock %}">자산</a>
+    <a href="/dashboard/assets" class="{% block nav_assets %}{% endblock %}">시세</a>
     <a href="/dashboard/errors" class="{% block nav_errors %}{% endblock %}">오류</a>
   </nav>
 </header>

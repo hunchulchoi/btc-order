@@ -24,6 +24,7 @@ class FakeAdapter:
             "bidPx": Decimal("49999.5"),
             "askPx": Decimal("50000.5"),
             "ts": int(time.time() * 1000),
+            "demo": True,
         }
 
     async def place_order(self, req: OrderRequest) -> OrderResult:

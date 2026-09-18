@@ -121,6 +121,27 @@ def test_assets_page_auto_refreshes(client):
     assert 'hx-target="#assets-body"' in resp.text
 
 
+def test_assets_page_title_and_disclaimer(client):
+    """Issue #26: page must not be mistaken for balances/positions."""
+    resp = client.get("/dashboard/assets")
+    assert resp.status_code == 200
+    assert ">시세</h2>" in resp.text
+    assert "시세 스냅샷 (잔고/포지션 미연동)" in resp.text
+    assert "자산·포지션" not in resp.text
+
+
+def test_demo_ticker_rows_are_badged(client, session):
+    """FakeAdapter placeholder rows must be visibly badged, not passed off
+    as real marks."""
+    session.add(Snapshot(
+        exchange="okx", kind="ticker",
+        payload={"instId": "BTC-USDT", "data": {"last": "50000", "demo": True}},
+    ))
+    session.commit()
+    resp = client.get("/dashboard/assets")
+    assert "placeholder" in resp.text
+
+
 def test_assets_page_shows_ticker_chart(client, session):
     for _ in range(3):
         session.add(Snapshot(

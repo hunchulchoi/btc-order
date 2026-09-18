@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block nav_home %}active{% endblock %}
 {% block content %}
+{% if engine_status != "ok" %}
+<div class="banner warn">엔진 워밍업 중</div>
+{% endif %}
+<div class="status-line mono">엔진: {{ {"ok": "정상", "waking": "워밍업"}.get(engine_status, "다운") }} · v{{ app_version }}</div>
 <div class="cards" hx-get="/api/dashboard/summary" hx-trigger="every 5s" hx-swap="none">
   <div class="card"><div class="label">신호 총계</div><div class="value mono">{{ summary.signals.total }}</div></div>
   <div class="card"><div class="label">주문 총계</div><div class="value mono">{{ summary.orders.total }}</div></div>

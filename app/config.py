@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     bitget_passphrase: str = ""
     demo_trading: bool = True
 
+    app_version: str = "0.1.0"
+
     snapshot_interval_sec: float = 60.0
     snapshot_inst_ids: str = "BTC-USDT"  # comma-separated
 
