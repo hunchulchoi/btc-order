@@ -93,6 +93,31 @@ def test_dashboard_requires_auth(client):
     assert anon.get("/dashboard").status_code == 200
 
 
+def test_unauthorized_returns_korean_html_for_browser(client):
+    """Issue #31: bare dashboard hit must show a readable HTML page,
+    not raw JSON — self-serve visitors can't parse {"detail": ...}."""
+    anon = TestClient(client.app)
+    resp = anon.get("/dashboard", headers={"Accept": "text/html"})
+    assert resp.status_code == 401
+    assert "text/html" in resp.headers["content-type"]
+    assert "접근" in resp.text
+    assert "{" not in resp.text[:200]  # not a JSON body
+
+
+def test_unauthorized_api_stays_json(client):
+    anon = TestClient(client.app)
+    resp = anon.get("/api/dashboard/summary")
+    assert resp.status_code == 401
+    assert resp.headers["content-type"].startswith("application/json")
+
+
+def test_docs_hidden(client):
+    """Issue #31: /docs is dev tooling — hidden from the self-serve demo."""
+    anon = TestClient(client.app)
+    assert anon.get("/docs").status_code == 404
+    assert anon.get("/redoc").status_code == 404
+
+
 def test_api_dashboard_secret_query_returns_json(client):
     # JSON API consumers using ?secret= per-request must not be redirected
     anon = TestClient(client.app)

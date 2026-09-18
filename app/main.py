@@ -5,10 +5,12 @@ import logging
 import uuid
 from contextlib import asynccontextmanager
 
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from sqlalchemy.orm import sessionmaker
 from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.responses import JSONResponse, RedirectResponse
+from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from app.api.routes import dashboard, demo, signals
 from app.config import settings
@@ -101,7 +103,12 @@ class DashboardAuthMiddleware(BaseHTTPMiddleware):
                 ok = True
                 via_query = True
         if not ok:
-            return JSONResponse({"detail": {"code": "unauthorized"}}, status_code=401)
+            if path.startswith("/api/"):
+                return JSONResponse({"detail": {"code": "unauthorized"}},
+                                    status_code=401)
+            # self-serve visitors get a readable Korean page, not raw JSON
+            body = (Path(__file__).parent / "templates" / "unauthorized.html").read_text()
+            return HTMLResponse(body, status_code=401)
         if path.startswith("/dashboard") and "secret" in request.query_params:
             response = RedirectResponse(request.url.path, status_code=303)
             _set_dashboard_cookie(request, response, secret)
@@ -149,7 +156,8 @@ async def lifespan(app: FastAPI):
             await close()
 
 
-app = FastAPI(title="btc-order", lifespan=lifespan)
+app = FastAPI(title="btc-order", lifespan=lifespan,
+              docs_url=None, redoc_url=None)  # dev tooling hidden (#31)
 app.add_middleware(RequestIDMiddleware)
 app.add_middleware(DashboardAuthMiddleware)
 app.include_router(signals.router)
