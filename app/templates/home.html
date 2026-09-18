@@ -6,6 +6,16 @@
 {% endif %}
 <div class="status-line mono">엔진: {{ {"ok": "정상", "waking": "워밍업"}.get(engine_status, "다운") }} · v{{ app_version }}</div>
 {% include "_cards.html" %}
+<section class="guide">
+  <h2>시작하기</h2>
+  <p><span class="demo-tag">모의 · 체결 데모 아님 · 시세만 (잔고 미연동)</span></p>
+  <ol class="steps">
+    <li><a href="/dashboard/signals">샘플 신호</a> — 신호 페이지에서 "샘플 신호 보내기" 클릭</li>
+    <li><a href="/dashboard/orders">주문 확인</a> — 주문 페이지에서 상태 확인</li>
+    <li><a href="/dashboard/orders">취소</a> — 주문 페이지에서 "오픈 주문 취소" 클릭</li>
+  </ol>
+  <p class="note share-copy">공유 문구: 모의 데모입니다. 주소만 열면 되고, 시세만 보이며 실제 체결이 아닙니다. 홈에서 1 샘플 신호, 2 주문 확인, 3 취소 순으로 눌러 보세요.</p>
+</section>
 <h2>최근 신호</h2>
 {% include "_signals_table.html" %}
 {% endblock %}

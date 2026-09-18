@@ -122,6 +122,32 @@ def test_errors_page_has_refresh_button(client):
     assert "새로고침" in resp.text
 
 
+def test_sample_modal_has_no_market_order_type(client):
+    resp = client.get("/dashboard/signals")
+    assert resp.status_code == 200
+    assert 'name="ord_type"' in resp.text
+    assert 'value="market"' not in resp.text
+
+
+def test_post_sample_market_rejected(client, session):
+    resp = client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "market", "sz": "0.001",
+    })
+    assert resp.status_code == 200
+    assert "시장가" in resp.text
+    assert len(_signals(session)) == 0
+
+
+def test_home_getting_started_guide(client):
+    resp = client.get("/dashboard")
+    assert resp.status_code == 200
+    body = resp.text
+    assert "시작하기" in body
+    assert "모의 · 체결 데모 아님 · 시세만 (잔고 미연동)" in body
+    assert "주소만 열면 되고" in body
+
+
 def test_home_kpis_poll_partial(client):
     """Home KPI cards must swap in fresh numbers (hx-swap=none was a no-op)."""
     resp = client.get("/dashboard")

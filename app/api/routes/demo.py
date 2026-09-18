@@ -75,6 +75,9 @@ def _toast(request, session, kind: str, msg: str, table: str = "signals"):
 @router.post("/dashboard/demo/signal")
 async def demo_signal(request: Request, session: Session = Depends(get_session)):
     form = await request.form()
+    if form.get("ord_type") == "market":
+        return _toast(request, session, "warn",
+                      "시장가 주문은 데모 UI에서 차단됩니다 — 지정가만 사용하세요")
     venue = form.get("venue", "okx")
     venues = ["okx", "bitget"] if venue == "both" else [venue]
     results, failures = [], []
