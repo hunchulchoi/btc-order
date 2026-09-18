@@ -123,10 +123,19 @@ async def demo_duplicate(request: Request, session: Session = Depends(get_sessio
 
 @router.post("/dashboard/demo/cancel-latest")
 async def demo_cancel_latest(request: Request, session: Session = Depends(get_session)):
-    order = session.execute(
-        select(Order).where(Order.status.in_(OPEN_STATUSES))
-        .order_by(Order.created_at.desc()).limit(1)
-    ).scalar_one_or_none()
+    form = await request.form()
+    oid = form.get("client_order_id")
+    if oid:
+        order = session.execute(
+            select(Order).where(Order.client_order_id == oid)
+        ).scalar_one_or_none()
+        if order is not None and order.status not in OPEN_STATUSES:
+            order = None
+    else:
+        order = session.execute(
+            select(Order).where(Order.status.in_(OPEN_STATUSES))
+            .order_by(Order.created_at.desc()).limit(1)
+        ).scalar_one_or_none()
     if order is None:
         return _toast(request, session, "info",
                       "취소할 오픈 주문이 없습니다", table="orders")

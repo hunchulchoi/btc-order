@@ -84,6 +84,7 @@ DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/
 - 브라우저 알림: 상단 `브라우저 알림 ON/OFF`(localStorage) — `GET /api/dashboard/events`를 5초 폴링해 신호 done/중복무시, 주문 live/cancelled/filled, 피드 다운·복구를 Notification API로 표시. 기본 탭 숨김 시만, `항상 알림` 옵션 있음
 - 인증 실패: `/dashboard*`는 한글 HTML 안내 페이지(8초 자동 재시도), `/api/*`는 JSON 401. `/docs`·`/redoc`·`/openapi.json` 비활성
 - 시크릿 분리: `DASHBOARD_SECRET`(열람 전용 — `/dashboard*`·`/api/dashboard*`만 통과, `POST /signals` 401)과 `API_SHARED_SECRET`(주문 API 포함 전체)를 분리 설정 권장. `DASHBOARD_SECRET` 비우면 `API_SHARED_SECRET` 폴백 — 공유 링크 배포 시 반드시 별도 값 설정
+- WebMCP (에이전트용 도구): 인증된 대시보드 페이지에서 `document.modelContext.registerTool`로 데모 도구 노출 — `list_signals`, `list_orders`, `send_sample_signal`(limit only), `send_dual_sample`, `test_duplicate_signal`, `cancel_open_order`(client_order_id 선택), `get_engine_status`, `get_ticker`. 미지원 브라우저는 무시. 테스트: Chrome의 WebMCP origin trial/flag 활성화 → 대시보드 접속 → DevTools WebMCP 패널에서 도구 목록·수동 호출 확인. 모든 도구는 데모 세션 가드(시장가 차단·열람 시크릿 trade 불가)를 그대로 공유
 - 홈: **시작하기 가이드**(① 샘플 신호 → ② 주문 확인 → ③ 취소 3단계 링크 + 고정 카피 `모의 · 체결 데모 아님 · 시세만 (잔고 미연동)` + 공유 문구 — 첫 방문자가 설명 없이 클릭 순서를 알 수 있게), 엔진 상태(`정상/워밍업`) + 버전 텍스트 표시, 엔진 미기동 시 `엔진 워밍업 중` 배너, KPI 카드 `/dashboard/_cards` 부분갱신(5초), DEMO/LIVE 배지는 `DEMO_TRADING` 반영
 
 ### 시세 스냅샷 수집

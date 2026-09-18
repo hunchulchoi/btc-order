@@ -325,6 +325,42 @@ def test_notify_toggle_on_pages(client):
     assert "Notification" in body  # standard Notification API JS
 
 
+def test_cancel_by_client_order_id(client, session):
+    """WebMCP cancel_open_order accepts an explicit client_order_id."""
+    import time
+    client.post("/dashboard/demo/signal", data={
+        "venue": "okx", "inst_id": "BTC-USDT", "side": "buy",
+        "ord_type": "limit", "sz": "0.001", "px": "1",
+    })
+    time.sleep(0.1)
+    oid = _orders(session)[0].client_order_id
+    resp = client.post("/dashboard/demo/cancel-latest",
+                       data={"client_order_id": oid})
+    assert resp.status_code == 200
+    assert _orders(session)[0].status == "cancelled"
+
+
+def test_status_endpoint_engine_and_version(client):
+    """WebMCP get_engine_status needs a machine-readable status feed."""
+    resp = client.get("/api/dashboard/status")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["engine"] in ("ok", "waking")
+    assert "version" in body
+    assert "demo" in body
+
+
+def test_webmcp_tools_registered(client):
+    """Dashboard pages register WebMCP tools when the browser supports them."""
+    body = client.get("/dashboard").text
+    assert "registerTool" in body
+    for tool in ("list_signals", "list_orders", "send_sample_signal",
+                 "send_dual_sample", "test_duplicate_signal",
+                 "cancel_open_order", "get_engine_status"):
+        assert tool in body
+    assert "modelContext" in body
+
+
 def test_home_kpis_poll_partial(client):
     """Home KPI cards must swap in fresh numbers (hx-swap=none was a no-op)."""
     resp = client.get("/dashboard")

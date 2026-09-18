@@ -185,6 +185,16 @@ def api_events(session: Session = Depends(get_session), limit: int = 20):
     return events[:limit]
 
 
+@router.get("/api/dashboard/status")
+def api_status(request: Request):
+    engine = getattr(request.app.state, "engine", None)
+    return {
+        "engine": "ok" if getattr(engine, "_running", False) else "waking",
+        "version": settings.app_version,
+        "demo": settings.demo_trading,
+    }
+
+
 @router.get("/api/dashboard/signals")
 def api_signals(session: Session = Depends(get_session), limit: int = 500):
     rows = session.execute(

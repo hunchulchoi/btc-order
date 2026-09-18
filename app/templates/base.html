@@ -209,6 +209,66 @@ window.btcTable = function (mountId, columns, fetchUrl) {
 </header>
 <main>{% block content %}{% endblock %}</main>
 <script>
+// WebMCP — expose structured demo tools to AI agents (Plane #40).
+// Feature-detected: unsupported browsers just skip registration.
+(function () {
+  const mc = document.modelContext;
+  if (!mc || typeof mc.registerTool !== 'function') return;
+  const post = async (url, data) => {
+    const r = await fetch(url, {method: 'POST',
+      body: new URLSearchParams(data || {})});
+    return {status: r.status, text: (await r.text()).replace(/<[^>]*>/g, ' ').trim()};
+  };
+  const get = async url => (await fetch(url)).json();
+  const tools = [
+    {name: 'list_signals', description: 'DEMO — 최근 신호 목록(JSON)',
+     inputSchema: {type: 'object', properties: {}},
+     execute: async () => get('/api/dashboard/signals')},
+    {name: 'list_orders', description: 'DEMO — 최근 주문 목록(JSON)',
+     inputSchema: {type: 'object', properties: {}},
+     execute: async () => get('/api/dashboard/orders')},
+    {name: 'send_sample_signal',
+     description: 'DEMO — 시세에서 먼 지정가 샘플 신호 전송 (limit only, market 불가)',
+     inputSchema: {type: 'object', properties: {
+       exchange: {type: 'string', enum: ['okx', 'bitget']},
+       inst_id: {type: 'string'},
+     }},
+     execute: async a => post('/dashboard/demo/signal', {
+       venue: a.exchange || 'okx', inst_id: a.inst_id || 'BTC-USDT',
+       side: 'buy', ord_type: 'limit', sz: '0.001', px: '1'})},
+    {name: 'send_dual_sample', description: 'DEMO — OKX+Bitget 동시 샘플 신호',
+     inputSchema: {type: 'object', properties: {}},
+     execute: async () => post('/dashboard/demo/signal', {venue: 'both'})},
+    {name: 'test_duplicate_signal',
+     description: 'DEMO — 직전 signal_id 재전송(ignored_duplicate 확인)',
+     inputSchema: {type: 'object', properties: {}},
+     execute: async () => post('/dashboard/demo/duplicate', {})},
+    {name: 'cancel_open_order',
+     description: 'DEMO — 오픈 주문 취소 (client_order_id 생략 시 최신)',
+     inputSchema: {type: 'object', properties: {
+       client_order_id: {type: 'string'}}},
+     execute: async a => post('/dashboard/demo/cancel-latest',
+       a.client_order_id ? {client_order_id: a.client_order_id} : {})},
+    {name: 'get_engine_status', description: 'DEMO — 엔진 상태·버전·데모 여부',
+     inputSchema: {type: 'object', properties: {}},
+     execute: async () => get('/api/dashboard/status')},
+    {name: 'get_ticker', description: 'DEMO — 최근 캔들의 종가 시세 요약',
+     inputSchema: {type: 'object', properties: {
+       exchange: {type: 'string', enum: ['okx', 'bitget']},
+       bar: {type: 'string', enum: ['1m', '5m', '15m', '1H']}}},
+     execute: async a => {
+       const rows = await get(`/api/dashboard/candles?exchange=${a.exchange || 'okx'}&bar=${a.bar || '1m'}`);
+       const last = rows[rows.length - 1] || null;
+       return {exchange: a.exchange || 'okx', bar: a.bar || '1m',
+               last_close: last ? last.close : null, candles: rows.length};
+     }},
+  ];
+  for (const t of tools) {
+    try { mc.registerTool(t); } catch (e) { /* registry mismatch — skip */ }
+  }
+})();
+</script>
+<script>
 (function () {
   const toggle = document.getElementById('notify-toggle');
   const always = document.getElementById('notify-always');
