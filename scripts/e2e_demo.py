@@ -33,7 +33,8 @@ def main() -> int:
     sid = f"e2e-{uuid.uuid4().hex[:12]}"
     payload = {
         "signal_id": sid, "exchange": "okx", "instId": "BTC-USDT",
-        "market": "spot", "side": "buy", "ordType": "market", "sz": "0.001",
+        "market": "spot", "side": "buy", "ordType": "limit", "px": "1",
+        "sz": "0.001",
     }
     r = httpx.post(f"{BASE}/signals", json=payload, headers=HEADERS, timeout=5)
     check("signal accepted 201", r.status_code == 201, r.text[:200])

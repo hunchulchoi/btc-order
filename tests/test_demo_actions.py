@@ -361,6 +361,23 @@ def test_webmcp_tools_registered(client):
     assert "modelContext" in body
 
 
+def test_webmcp_status_badge_and_notice(client):
+    """Issue #43: unsupported browsers get a Korean notice instead of a
+    silent early return; supported ones show a registered badge."""
+    body = client.get("/dashboard").text
+    assert "webmcp-badge" in body
+    assert "미지원" in body
+    assert "등록" in body
+
+
+def test_table_state_seeds_all_keys(client):
+    """Issue #41: table-core crashes in getHeaderGroups when feature state
+    keys (columnPinning etc.) are absent from the controlled `state`."""
+    body = client.get("/dashboard/signals").text
+    for key in ("columnPinning", "columnVisibility", "rowSelection"):
+        assert key in body
+
+
 def test_home_kpis_poll_partial(client):
     """Home KPI cards must swap in fresh numbers (hx-swap=none was a no-op)."""
     resp = client.get("/dashboard")

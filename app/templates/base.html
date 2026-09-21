@@ -129,6 +129,16 @@ window.btcTable = function (mountId, columns, fetchUrl) {
     globalFilter: '', columnFilters: [],
     sorting: [{id: 'created_at', desc: true}],
     pagination: {pageIndex: 0, pageSize: 15},
+    // table-core reads every feature's state key unconditionally (e.g.
+    // getHeaderGroups touches state.columnPinning.left) — seed them all or
+    // the table crashes before first render (issue #41).
+    columnPinning: {left: [], right: []},
+    columnVisibility: {}, columnOrder: [], columnSizing: {},
+    columnSizingInfo: {
+      startOffset: null, startSize: null, deltaOffset: null,
+      deltaPercentage: null, isResizingColumn: null, columnSizingStart: [],
+    },
+    rowSelection: {}, expanded: {}, grouping: [],
   };
   const table = createTable({
     data, columns, state, onStateChange() {}, renderFallbackValue: null,
@@ -136,7 +146,8 @@ window.btcTable = function (mountId, columns, fetchUrl) {
     getFilteredRowModel: getFilteredRowModel(), getPaginationRowModel: getPaginationRowModel(),
   });
   function render() {
-    table.setOptions(prev => ({...prev, data, state}));
+    table.setOptions(prev => ({...prev, data,
+      state: {...table.initialState, ...state}}));
     const head = table.getHeaderGroups().map(hg => '<tr>' + hg.headers.map(h => {
       const can = h.column.getCanSort(), dir = h.column.getIsSorted();
       return `<th data-col="${esc(h.column.id)}" class="${can ? 'sortable' : ''}">` +
@@ -205,15 +216,26 @@ window.btcTable = function (mountId, columns, fetchUrl) {
     <button id="notify-toggle" class="chip" type="button">브라우저 알림 OFF</button>
     <button id="notify-always" class="chip" type="button" hidden>탭 숨김 시만</button>
     <span id="notify-tip" class="note" hidden></span>
+    <span id="webmcp-badge" class="chip" hidden></span>
   </span>
 </header>
 <main>{% block content %}{% endblock %}</main>
 <script>
 // WebMCP — expose structured demo tools to AI agents (Plane #40).
-// Feature-detected: unsupported browsers just skip registration.
+// Feature-detected: unsupported browsers get a Korean notice badge
+// instead of a silent skip (issue #43).
 (function () {
+  const badge = document.getElementById('webmcp-badge');
   const mc = document.modelContext;
-  if (!mc || typeof mc.registerTool !== 'function') return;
+  if (!mc || typeof mc.registerTool !== 'function') {
+    if (badge) {
+      badge.hidden = false;
+      badge.textContent = 'WebMCP 미지원';
+      badge.title = 'Chrome 플래그 chrome://flags/#enable-webmcp-testing ' +
+        '또는 Origin Trial 등록이 필요합니다 (상세: 운영 가이드)';
+    }
+    return;
+  }
   const post = async (url, data) => {
     const r = await fetch(url, {method: 'POST',
       body: new URLSearchParams(data || {})});
@@ -263,8 +285,15 @@ window.btcTable = function (mountId, columns, fetchUrl) {
                last_close: last ? last.close : null, candles: rows.length};
      }},
   ];
+  let registered = 0;
   for (const t of tools) {
-    try { mc.registerTool(t); } catch (e) { /* registry mismatch — skip */ }
+    try { mc.registerTool(t); registered++; } catch (e) { /* registry mismatch — skip */ }
+  }
+  if (badge) {
+    badge.hidden = false;
+    badge.classList.add('active');
+    badge.textContent = `WebMCP 도구 ${registered}개 등록됨`;
+    badge.title = tools.map(t => t.name).join(', ');
   }
 })();
 </script>

@@ -35,6 +35,32 @@ def auth_headers():
     return {"X-API-Secret": settings.api_shared_secret}
 
 
+def test_demo_mode_rejects_market_orders(client):
+    """Issue #42: even with the trade secret, demo mode refuses market
+    ordTypes — shared-link deployments can't place marketable orders."""
+    payload = {**VALID_SIGNAL, "ord_type": "market", "px": None,
+               "signal_id": "sig-mkt-1"}
+    payload.pop("px")
+    resp = client.post("/signals", json=payload, headers=auth_headers())
+    assert resp.status_code == 400
+
+
+def test_demo_mode_allows_limit_and_post_only(client):
+    for ot in ("limit", "post_only"):
+        payload = {**VALID_SIGNAL, "ord_type": ot,
+                   "signal_id": f"sig-{ot}-1"}
+        resp = client.post("/signals", json=payload, headers=auth_headers())
+        assert resp.status_code == 201, ot
+
+
+def test_live_mode_allows_market(client, monkeypatch):
+    monkeypatch.setattr(settings, "demo_trading", False)
+    payload = {**VALID_SIGNAL, "ord_type": "market", "signal_id": "sig-mkt-2"}
+    payload.pop("px")
+    resp = client.post("/signals", json=payload, headers=auth_headers())
+    assert resp.status_code == 201
+
+
 def test_valid_signal_stored(client, db_engine):
     resp = client.post("/signals", json=VALID_SIGNAL, headers=auth_headers())
     assert resp.status_code == 201

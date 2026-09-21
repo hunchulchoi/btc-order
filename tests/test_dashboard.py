@@ -23,7 +23,8 @@ def client(db_engine, monkeypatch):
 def seed(client, signal_id="sig-dash-1", exchange="okx"):
     payload = {
         "signal_id": signal_id, "exchange": exchange, "instId": "BTC-USDT",
-        "market": "spot", "side": "buy", "ordType": "market", "sz": "0.01",
+        "market": "spot", "side": "buy", "ordType": "limit", "px": "1",
+        "sz": "0.01",
     }
     return client.post("/signals", json=payload,
                        headers={"X-API-Secret": settings.api_shared_secret})
