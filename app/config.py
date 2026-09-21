@@ -10,10 +10,18 @@ class Settings(BaseSettings):
     # read-only dashboard secret; empty = fall back to api_shared_secret.
     # Set a different value in deployments so shared view links can't trade.
     dashboard_secret: str = ""
+    # demo deployments are shared with clients — the dashboard is open to
+    # everyone by default (bare URL works). Set DASHBOARD_PUBLIC=false to
+    # re-lock it. Ignored in live mode (demo_trading=false).
+    dashboard_public: bool = True
 
     @property
     def view_secret(self) -> str:
         return self.dashboard_secret or self.api_shared_secret
+
+    @property
+    def dashboard_is_public(self) -> bool:
+        return self.demo_trading and self.dashboard_public
 
     @field_validator("database_url", mode="before")
     @classmethod

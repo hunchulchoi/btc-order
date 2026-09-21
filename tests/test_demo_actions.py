@@ -31,7 +31,8 @@ def _orders(session):
     return session.execute(select(Order)).scalars().all()
 
 
-def test_demo_endpoints_require_auth(client, session):
+def test_demo_endpoints_require_auth(client, session, monkeypatch):
+    monkeypatch.setattr(settings, "dashboard_public", False)
     anon = TestClient(client.app)
     resp = anon.post("/dashboard/demo/signal", data={"venue": "okx"})
     assert resp.status_code == 401
@@ -228,7 +229,8 @@ def test_api_orders_json(client):
         assert k in rows[0]
 
 
-def test_api_tables_require_auth(client):
+def test_api_tables_require_auth(client, monkeypatch):
+    monkeypatch.setattr(settings, "dashboard_public", False)
     anon = TestClient(client.app)
     assert anon.get("/api/dashboard/signals").status_code == 401
     assert anon.get("/api/dashboard/orders").status_code == 401
@@ -314,7 +316,8 @@ def test_events_endpoint_returns_demo_events(client, session):
         assert e["id"] and e["msg"] and e["ts"]
 
 
-def test_events_endpoint_requires_auth(client):
+def test_events_endpoint_requires_auth(client, monkeypatch):
+    monkeypatch.setattr(settings, "dashboard_public", False)
     anon = TestClient(client.app)
     assert anon.get("/api/dashboard/events").status_code == 401
 

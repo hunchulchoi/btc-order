@@ -86,6 +86,7 @@ DATABASE_URL="postgresql+psycopg://btc-order:<POSTGRES_PASSWORD>@127.0.0.1:5432/
 - 시크릿 분리: `DASHBOARD_SECRET`(열람 전용 — `/dashboard*`·`/api/dashboard*`만 통과, `POST /signals` 401)과 `API_SHARED_SECRET`(주문 API 포함 전체)를 분리 설정 권장. `DASHBOARD_SECRET` 비우면 `API_SHARED_SECRET` 폴백 — 공유 링크 배포 시 반드시 별도 값 설정
 - WebMCP (에이전트용 도구): 인증된 대시보드 페이지에서 `document.modelContext.registerTool`로 데모 도구 노출 — `list_signals`, `list_orders`, `send_sample_signal`(limit only), `send_dual_sample`, `test_duplicate_signal`, `cancel_open_order`(client_order_id 선택), `get_engine_status`, `get_ticker`. 헤더 배지가 상태를 표시 — 지원 브라우저는 `WebMCP 도구 N개 등록됨`(title에 도구 목록), 미지원은 `WebMCP 미지원` + 플래그/Origin Trial 안내. 테스트: Chrome의 WebMCP origin trial/flag 활성화 → 대시보드 접속 → DevTools WebMCP 패널에서 도구 목록·수동 호출 확인. 모든 도구는 데모 세션 가드(시장가 차단·열람 시크릿 trade 불가)를 그대로 공유
 - 데모 ordType allowlist: `DEMO_TRADING=true`일 때 `POST /signals`는 `limit`·`post_only`만 허용 — `market`/`ioc`/`fok`는 어떤 시크릿으로도 400 (공유 링크가 폴백 시크릿과 동일해도 시장가 주문 불가). 라이브(`DEMO_TRADING=false`)에서는 제한 없음
+- 공개 데모 접근: `DEMO_TRADING=true` + `DASHBOARD_PUBLIC=true`(기본)이면 대시보드·`/api/dashboard*`·데모 버튼이 **시크릿 없이** 열림 — 클라이언트엔 베어 URL만 전달. `?secret=`이 붙어 들어와도 URL에서 제거(303). `POST /signals`는 여전히 `API_SHARED_SECRET` 필요. 잠그려면 `DASHBOARD_PUBLIC=false`, 라이브 모드는 항상 비공개
 - 홈: **시작하기 가이드**(① 샘플 신호 → ② 주문 확인 → ③ 취소 3단계 링크 + 고정 카피 `모의 · 체결 데모 아님 · 시세만 (잔고 미연동)` + 공유 문구 — 첫 방문자가 설명 없이 클릭 순서를 알 수 있게), 엔진 상태(`정상/워밍업`) + 버전 텍스트 표시, 엔진 미기동 시 `엔진 워밍업 중` 배너, KPI 카드 `/dashboard/_cards` 부분갱신(5초), DEMO/LIVE 배지는 `DEMO_TRADING` 반영
 
 ### 시세 스냅샷 수집

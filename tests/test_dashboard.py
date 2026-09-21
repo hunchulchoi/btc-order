@@ -73,7 +73,38 @@ def test_root_secret_issues_cookie_and_cleans_url(client):
     assert anon.get("/dashboard").status_code == 200  # cookie session persists
 
 
-def test_root_invalid_secret_no_cookie(client):
+def test_public_demo_dashboard_no_secret(client):
+    """Demo deployments are meant to be shared — opening the bare URL
+    works without ?secret= while /signals still needs the trade secret."""
+    anon = TestClient(client.app)
+    assert anon.get("/dashboard").status_code == 200
+    assert anon.get("/api/dashboard/signals").status_code == 200
+    assert anon.get("/api/dashboard/status").status_code == 200
+    resp = anon.post("/signals", json={"signal_id": "x", "exchange": "okx",
+                                     "instId": "BTC-USDT", "market": "spot",
+                                     "side": "buy", "ordType": "limit",
+                                     "px": "1", "sz": "0.001"})
+    assert resp.status_code == 401
+    # pasted ?secret= links still get the secret stripped from the URL
+    r = anon.get("/dashboard?secret=whatever", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/dashboard"
+
+
+def test_dashboard_public_can_be_disabled(client, monkeypatch):
+    monkeypatch.setattr(settings, "dashboard_public", False)
+    anon = TestClient(client.app)
+    assert anon.get("/dashboard").status_code == 401
+    assert anon.get("/api/dashboard/signals").status_code == 401
+
+
+def test_live_mode_never_public(client, monkeypatch):
+    monkeypatch.setattr(settings, "demo_trading", False)
+    anon = TestClient(client.app)
+    assert anon.get("/dashboard").status_code == 401
+
+
+def test_root_invalid_secret_no_cookie(client, monkeypatch):
+    monkeypatch.setattr(settings, "dashboard_public", False)
     anon = TestClient(client.app)
     resp = anon.get("/?secret=invalid", follow_redirects=False)
     assert resp.status_code == 303
@@ -81,7 +112,8 @@ def test_root_invalid_secret_no_cookie(client):
     assert anon.get("/dashboard").status_code == 401
 
 
-def test_dashboard_requires_auth(client):
+def test_dashboard_requires_auth(client, monkeypatch):
+    monkeypatch.setattr(settings, "dashboard_public", False)
     anon = TestClient(client.app)
     resp = anon.get("/dashboard")
     assert resp.status_code == 401
@@ -94,9 +126,10 @@ def test_dashboard_requires_auth(client):
     assert anon.get("/dashboard").status_code == 200
 
 
-def test_unauthorized_returns_korean_html_for_browser(client):
+def test_unauthorized_returns_korean_html_for_browser(client, monkeypatch):
     """Issue #31: bare dashboard hit must show a readable HTML page,
     not raw JSON — self-serve visitors can't parse {"detail": ...}."""
+    monkeypatch.setattr(settings, "dashboard_public", False)
     anon = TestClient(client.app)
     resp = anon.get("/dashboard", headers={"Accept": "text/html"})
     assert resp.status_code == 401
@@ -105,7 +138,8 @@ def test_unauthorized_returns_korean_html_for_browser(client):
     assert "{" not in resp.text[:200]  # not a JSON body
 
 
-def test_unauthorized_api_stays_json(client):
+def test_unauthorized_api_stays_json(client, monkeypatch):
+    monkeypatch.setattr(settings, "dashboard_public", False)
     anon = TestClient(client.app)
     resp = anon.get("/api/dashboard/summary")
     assert resp.status_code == 401
@@ -143,6 +177,7 @@ def test_view_secret_cannot_trade(client, monkeypatch):
 
 
 def test_view_secret_query_login(client, monkeypatch):
+    monkeypatch.setattr(settings, "dashboard_public", False)
     monkeypatch.setattr(settings, "dashboard_secret", "view-only-secret")
     anon = TestClient(client.app)
     resp = anon.get("/dashboard?secret=view-only-secret", follow_redirects=False)

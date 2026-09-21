@@ -84,7 +84,8 @@ def test_candles_route_bad_exchange(client):
     assert resp.status_code == 400
 
 
-def test_candles_route_requires_auth(client):
+def test_candles_route_requires_auth(client, monkeypatch):
+    monkeypatch.setattr(settings, "dashboard_public", False)
     anon = TestClient(client.app)
     assert anon.get("/api/dashboard/candles?exchange=okx").status_code == 401
 

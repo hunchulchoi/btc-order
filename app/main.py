@@ -88,6 +88,12 @@ class DashboardAuthMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if not (path.startswith("/dashboard") or path.startswith("/api/dashboard")):
             return await call_next(request)
+        # public demo: anyone can open the dashboard (clients get a bare
+        # URL). Still strip ?secret= if a link happens to carry it.
+        if settings.dashboard_is_public:
+            if path.startswith("/dashboard") and "secret" in request.query_params:
+                return RedirectResponse(request.url.path, status_code=303)
+            return await call_next(request)
         # either the trade secret or the read-only view secret opens the
         # dashboard; only api_shared_secret can POST /signals (deps.verify_secret)
         secrets = {settings.api_shared_secret, settings.view_secret}
